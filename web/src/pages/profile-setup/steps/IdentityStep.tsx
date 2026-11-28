@@ -64,9 +64,9 @@ export const IdentityStep: FC<StepProps> = ({ draft, patch }) => {
     setTgMsg(null);
     setTgBusy('connect');
     try {
-      const { url } = await telegramApi.link();
+      const { url, bot, code } = await telegramApi.link();
       window.open(url, '_blank', 'noopener');
-      setTgMsg({ tone: 'ok', text: 'Telegram is opening. Tap Start in the bot, then come back here.' });
+      setTgMsg({ tone: 'ok', text: `Telegram is opening. Tap Start in @${bot}. If nothing happens, send it this code: ${code} (works for 15 minutes).` });
       clearInterval(tgWatch.current);
       let tries = 0;
       tgWatch.current = setInterval(async () => {

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { isDupKey } from '../lib/http';
 import { assertPublicUrl, fetchText } from '../lib/net';
 import { getBrowser } from '../lib/browser';
-import { getLiveContext } from '../lib/liveBrowser';
+import { openLiveTab } from '../lib/liveBrowser';
 import { env } from '../config/env';
 import { clip, dedupeHashOf, fingerprintOf, safeHost } from '../lib/normalize';
 import { decodeEntities, htmlToText } from '../lib/text';
@@ -158,17 +158,12 @@ async function renderHtml(url: string): Promise<string> {
 async function renderInLiveBrowser(url: string): Promise<string> {
   if (env.APPLY_BROWSER !== 'live') throw new Error('The JAVI browser is off (APPLY_BROWSER=headless)');
   await assertPublicUrl(url);
-  const context = await getLiveContext();
-  const page = await context.newPage();
-  try {
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45_000 });
-    await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => undefined);
-    // A bot check that clears by itself (Cloudflare's "Just a moment") needs a few seconds.
-    for (let i = 0; i < 6 && looksBlocked(await page.content()); i++) await page.waitForTimeout(1500);
-    return await page.content();
-  } finally {
-    await page.close().catch(() => undefined);
-  }
+  // One reader tab, left open on the posting so you can see what was read.
+  const page = await openLiveTab(url, { reuse: 'reader' });
+  await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => undefined);
+  // A bot check that clears by itself (Cloudflare's "Just a moment") needs a few seconds.
+  for (let i = 0; i < 6 && looksBlocked(await page.content()); i++) await page.waitForTimeout(1500);
+  return await page.content();
 }
 
 /**

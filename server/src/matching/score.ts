@@ -2,6 +2,7 @@ import { normalizeCompany, normalizeText } from '../lib/normalize';
 import type { IJobPost } from '../models/jobPost.model';
 import type { IProfile, Period } from '../models/profile.model';
 import { containsTerm, cosine, termFreq, tokenize } from './tokens';
+import { eligibilityReasons, yearsPenalty } from './eligibility';
 
 const GENERIC_TITLE = new Set(['senior', 'junior', 'lead', 'principal', 'staff', 'sr', 'jr', 'mid', 'level', 'i', 'ii', 'iii', 'intern', 'associate', 'head', 'of', 'and']);
 /** The "what kind of job" word. The rest of the title (backend, security, product...) is the domain. */
@@ -80,6 +81,7 @@ export function hardFilter(p: IProfile, j: IJobPost): { pass: boolean; reasons: 
   if (floor?.amount && top && j.salary?.currency && j.salary.currency.toUpperCase() === floor.currency.toUpperCase()) {
     if (toMonthly(top, j.salary.period) < toMonthly(floor.amount, floor.period)) reasons.push('pays below your salary floor');
   }
+  reasons.push(...eligibilityReasons(p, j));
   return { pass: reasons.length === 0, reasons };
 }
 
@@ -93,6 +95,7 @@ export function scoreMatch(p: IProfile, j: IJobPost): { score: number; breakdown
   const skills = Math.min(1, skillHits / 6);
   const title = p.targetRoles.length ? titleScore(j.title, p.targetRoles) : 0.5;
   const text = Math.min(1, cosine(termFreq(tokenize(profileCorpus(p))), termFreq(tokenize(jobText))) / 0.35);
-  const score = Number((0.4 * skills + 0.3 * title + 0.3 * text).toFixed(3));
-  return { score, breakdown: { skills, title, text, skillHits } };
+  const years = yearsPenalty(p, j);
+  const score = Number(((0.4 * skills + 0.3 * title + 0.3 * text) * years).toFixed(3));
+  return { score, breakdown: { skills, title, text, skillHits, years } };
 }

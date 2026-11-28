@@ -9,6 +9,17 @@ const urlsIn = (t: string) => [...new Set(t.split(/[\s,;]+/).filter((x) => /^htt
 
 type Done = { lines: string[] } | null;
 
+/** Dropped (doesn't fit) and unreadable links, one line each. */
+const resultLines = (results: any[]): string[] => {
+  const skipped = results.filter((x) => x.status === 'skipped');
+  const failed = results.filter((x) => x.status === 'failed');
+  return [
+    ...(skipped.length ? [`${skipped.length} didn't fit you and ${skipped.length === 1 ? 'was' : 'were'} dropped:`] : []),
+    ...skipped.slice(0, 12).map((x) => `• ${x.title || x.url}${x.company ? ` at ${x.company}` : ''}: ${(x.reasons ?? []).join('; ')}`),
+    ...failed.slice(0, 8).map((x) => `Could not read ${x.url}${x.error ? `: ${x.error}` : ''}`),
+  ];
+};
+
 /** Add jobs from one link, a pile of links, or a spreadsheet / PDF / text file. Only the link or file is required. */
 export const AddJob: FC<{ onClose: () => void; onDone: () => void }> = ({ onClose, onDone }) => {
   const [mode, setMode] = useState<'links' | 'file'>('links');
@@ -45,17 +56,31 @@ export const AddJob: FC<{ onClose: () => void; onDone: () => void }> = ({ onClos
     try {
       if (mode === 'file') {
         if (!file) return;
-        const r = await jobsApi.importJobs({ file });
-        const n = r?.created ?? r?.count ?? r?.imported ?? r?.jobs?.length;
-        setDone({ lines: [`${file.name} was read${typeof n === 'number' ? `: ${n} job${n === 1 ? '' : 's'} found` : ''}. Each one is being matched to your profile.`] });
+        const r: any = await jobsApi.importJobs({ file });
+        const added = r?.importedCount ?? 0;
+        const dropped: any[] = r?.skipped ?? [];
+        setDone({
+          lines: [
+            `${file.name}: ${added} job${added === 1 ? '' : 's'} fit your profile and ${added === 1 ? 'is' : 'are'} being prepared.`,
+            ...(dropped.length ? [`${dropped.length} didn't fit you and ${dropped.length === 1 ? 'was' : 'were'} dropped:`] : []),
+            ...dropped.slice(0, 12).map((x) => `• ${x.title}${x.company ? ` at ${x.company}` : ''}: ${x.reasons.join('; ')}`),
+          ],
+        });
       } else if (single) {
         const body: Record<string, string> = { url: urls[0] };
         (['title', 'company', 'location', 'description'] as const).forEach((k) => f[k].trim() && (body[k] = f[k].trim()));
-        const r = await jobsApi.addManual(body as any);
-        setDone({ lines: [`${r?.job?.title || 'Job'}${r?.job?.company ? ` at ${r.job.company}` : ''} is saved and being matched to your profile.`] });
+        const r: any = await jobsApi.addManual(body as any);
+        if (r?.list) {
+          // A Google Sheet/Doc of links: every link in it was added.
+          setDone({ lines: [`Read the Google file: ${r.queued} of ${r.count} jobs fit your profile and are being prepared.`, ...resultLines(r.results ?? [])] });
+        } else if (r?.skipped) {
+          setDone({ lines: [`Not added: ${r?.job?.title || 'this job'}${r?.job?.company ? ` at ${r.job.company}` : ''} doesn't fit you.`, ...(r.reasons ?? []).map((x: string) => `• ${x}`)] });
+        } else {
+          setDone({ lines: [`${r?.job?.title || 'Job'}${r?.job?.company ? ` at ${r.job.company}` : ''} fits your profile and is being prepared.`] });
+        }
       } else {
         const r = await jobsApi.addLinks(urls);
-        setDone({ lines: [`${r.queued} of ${r.count} links queued.`, ...r.results.filter((x) => x.status === 'failed').map((x) => `Could not read ${x.url}${x.error ? `: ${x.error}` : ''}`)] });
+        setDone({ lines: [`${r.queued} of ${r.count} jobs fit your profile and are being prepared.`, ...resultLines(r.results)] });
       }
     } catch (x: any) {
       if (x?.status === 422 && single) setMore(true);
@@ -91,7 +116,7 @@ export const AddJob: FC<{ onClose: () => void; onDone: () => void }> = ({ onClos
 
             {mode === 'links' ? (
               <>
-                <p style={{ margin: 0, fontSize: 13, color: '#606979', lineHeight: 1.5 }}>Paste one link, or as many as you like, separated by spaces or new lines. We read each page for the role, company and description.</p>
+                <p style={{ margin: 0, fontSize: 13, color: '#606979', lineHeight: 1.5 }}>Paste one link, many links, or a shared Google Sheet of links. Each page is read for the role, company and description.</p>
                 <div style={{ position: 'relative' }}>
                   <span style={{ position: 'absolute', left: 14, top: 14, color: '#606979', display: 'flex' }}><Icon name="link" size={16} /></span>
                   <textarea autoFocus aria-label="Job links" value={text} onChange={(e) => setText(e.target.value)} placeholder={'https://company.com/careers/role\nhttps://boards.greenhouse.io/…'} style={{ ...field, height: 150, padding: '12px 14px 12px 42px', resize: 'vertical', lineHeight: 1.5 }} />

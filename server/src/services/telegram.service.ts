@@ -11,15 +11,23 @@ import { handleReply, handleTextReply } from './reply.service';
 /** One-time codes from "Connect Telegram"; they only need to live until the user taps Start. */
 const linkCodes = new Map<string, { userId: string; expires: number }>();
 
-/** A t.me link that opens the bot and, on Start, connects this account's chat. */
-export async function createLinkUrl(userId: string): Promise<{ url: string; bot: string }> {
+/**
+ * A t.me link that opens the bot and, on Start, connects this account's chat. The same short code also
+ * works as a plain message to the bot, for chats where Telegram doesn't pass the Start link along.
+ */
+export async function createLinkUrl(userId: string): Promise<{ url: string; bot: string; code: string }> {
   const bot = await botInfo();
   if (!bot) throw new Error('The Telegram bot is not set up on this server (TELEGRAM_BOT_TOKEN).');
-  for (const [k, v] of linkCodes) if (v.expires < Date.now()) linkCodes.delete(k);
-  const code = crypto.randomBytes(12).toString('base64url');
+  for (const [k, v] of linkCodes) if (v.expires < Date.now() || v.userId === userId) linkCodes.delete(k);
+  let code = '';
+  do code = `JV${crypto.randomInt(100000, 1000000)}`;
+  while (linkCodes.has(code));
   linkCodes.set(code, { userId, expires: Date.now() + 15 * 60_000 });
-  return { url: `https://t.me/${bot.username}?start=${code}`, bot: bot.username };
+  return { url: `https://t.me/${bot.username}?start=${code}`, bot: bot.username, code };
 }
+
+/** "jv 482 193", "JV-482193" -> "JV482193" */
+const normCode = (t: string) => t.toUpperCase().replace(/[\s-]/g, '');
 
 export async function telegramStatus(userId: string) {
   const bot = await botInfo();
@@ -124,7 +132,7 @@ async function onStart(chatId: number, from: any, code: string) {
     const known = await profileByChat(chatId);
     return say(chatId, known
       ? '👋 This chat is already connected to J.A.V.I. You will get alerts and questions here.'
-      : 'To connect, open J.A.V.I → Profile → <b>Connect Telegram</b> and tap the link there. (Links work for 15 minutes.)');
+      : 'To connect, open J.A.V.I → Profile → <b>Connect Telegram</b>, then send me the code it shows (like <code>JV123456</code>). Codes work for 15 minutes.');
   }
   linkCodes.delete(code);
   // One chat belongs to one account: disconnect it from anyone else first.
@@ -143,9 +151,10 @@ async function onStart(chatId: number, from: any, code: string) {
 async function onText(msg: any) {
   const chatId = msg.chat.id;
   const text = String(msg.text ?? '').trim();
-  if (text.startsWith('/start')) return onStart(chatId, msg.from, text.split(/\s+/)[1] ?? '');
+  if (text.startsWith('/start')) return onStart(chatId, msg.from, normCode(text.split(/\s+/)[1] ?? ''));
+  if (/^JV\d{6}$/.test(normCode(text))) return onStart(chatId, msg.from, normCode(text));
   const p: any = await profileByChat(chatId);
-  if (!p) return say(chatId, 'This chat is not connected yet. In J.A.V.I open Profile → <b>Connect Telegram</b>.');
+  if (!p) return say(chatId, 'This chat is not connected yet. In J.A.V.I open Profile → <b>Connect Telegram</b> and send me the code it shows.');
   if (/^\/(help|tasks)$/.test(text)) {
     const open = (await Task.find({ userId: p.userId, status: 'open' })).filter((t: any) => String(t.userId) === String(p.userId) && t.status === 'open');
     return say(chatId, open.length

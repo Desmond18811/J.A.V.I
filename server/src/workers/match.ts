@@ -16,14 +16,17 @@ export async function matchProcessor(job: Job<{ jobId: string; userId?: string }
   const post = await JobPost.findById(job.data.jobId);
   if (!post) return { matched: 0 };
   const forced = Boolean(job.data.userId);
-  const profiles = forced ? await Profile.find({ userId: job.data.userId }) : await Profile.find({ status: 'verified' });
+  const found = forced ? await Profile.find({ userId: job.data.userId }) : await Profile.find({ status: 'verified' });
+  // Some stores ignore the filter; a job added by one user must only be matched for them.
+  const profiles = found.filter((p: any) => (forced ? String(p.userId) === String(job.data.userId) : p.status === 'verified'));
 
   let matched = 0;
   for (const profile of profiles) {
+    // Jobs you add yourself go through the same checks as everything else: only ones that fit you are kept.
     const filter = hardFilter(profile, post);
-    if (!filter.pass && !forced) continue;
+    if (!filter.pass) continue;
     const { score, breakdown } = scoreMatch(profile, post);
-    if (!forced && score < env.MATCH_THRESHOLD) continue;
+    if (score < env.MATCH_THRESHOLD) continue;
     try {
       const app = await Application.create({
         userId: profile.userId,

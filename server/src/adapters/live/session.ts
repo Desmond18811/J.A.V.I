@@ -2,7 +2,8 @@ import type { Frame, Locator, Page } from 'playwright';
 import { z } from 'zod';
 import { env } from '../../config/env';
 import { decrypt, encrypt, randomToken } from '../../lib/crypto';
-import { getLiveContext } from '../../lib/liveBrowser';
+import { openLiveTab } from '../../lib/liveBrowser';
+import { stopReason } from '../../services/control.service';
 import { logger } from '../../lib/logger';
 import { assertPublicUrl } from '../../lib/net';
 import { questionKey } from '../../lib/normalize';
@@ -108,7 +109,9 @@ async function askAndWait(
     payload: { openUrl: s.page.url(), jobTitle: s.ctx.job.title, company: s.ctx.job.company, live: true },
   });
   await s.page.bringToFront().catch(() => undefined);
-  const done = await waitForTask(task.id, { timeoutMs: waitMs(), until: opts.until });
+  // Stop waiting as soon as the user pauses J.A.V.I or cancels this application.
+  const until = async () => (await stopReason(s.ctx.userId, s.ctx.app.id)) !== null || (opts.until ? await opts.until() : false);
+  const done = await waitForTask(task.id, { timeoutMs: waitMs(), until });
   if (!done) {
     task.live = false;
     await task.save();
@@ -338,11 +341,17 @@ async function pageSignature(page: Page): Promise<string> {
 
 // ── Entry point ────────────────────────────────────────────────────────────────
 
+/** Nothing was submitted; the tab stays open so the user can see where it stopped. */
+const stoppedResult = (reason: 'paused' | 'cancelled'): AdapterResult => ({
+  status: 'stopped',
+  reason,
+  detail: reason === 'paused' ? 'stopped: J.A.V.I is paused' : 'stopped: you cancelled this application',
+});
+
 export async function liveApply(ctx: ApplyContext): Promise<AdapterResult & { taskId?: string }> {
   const url = ctx.job.applyMethod.formUrl ?? ctx.job.url;
   await assertPublicUrl(url);
-  const context = await getLiveContext();
-  const s: Session = { ctx, page: await context.newPage(), answers: { ...ctx.extraAnswers } };
+  const s: Session = { ctx, page: await openLiveTab(url, { navigate: false }), answers: { ...ctx.extraAnswers } };
   const parked = (): AdapterResult & { taskId?: string } => ({
     status: 'needs_user',
     reason: s.pendingReason ?? 'unknown_question',
@@ -358,6 +367,8 @@ export async function liveApply(ctx: ApplyContext): Promise<AdapterResult & { ta
     let stuck = 0;
 
     for (let step = 0; step < MAX_STEPS; step++) {
+      const stop = await stopReason(ctx.userId, ctx.app.id);
+      if (stop) return stoppedResult(stop);
       if (await captchaNeedsHuman(s.page)) {
         const r = await askAndWait(s, 'captcha', 'A CAPTCHA popped up. Solve it in the JAVI browser window; JAVI carries on by itself once it clears.', {
           until: async () => !(await captchaVisible(s.page)),
@@ -419,12 +430,14 @@ export async function liveApply(ctx: ApplyContext): Promise<AdapterResult & { ta
         s.dryRunCleared = true;
       }
 
+      const stopNow = await stopReason(ctx.userId, ctx.app.id);
+      if (stopNow) return stoppedResult(stopNow);
       const advanced =
         (await clickPrimary(target as Page, FINAL_SUBMIT)) ||
         (await clickPrimary(target as Page, /^(next|continue|save (and|&) continue|review)$/i));
       const body = await s.page.locator('body').innerText().catch(() => '');
       if (SUCCESS_RE.test(body)) {
-        setTimeout(() => s.page.close().catch(() => undefined), 8000);
+        // The confirmation stays open in its tab so you can see what was sent.
         return { status: 'sent', detail: 'submitted in the JAVI browser', screenshotPath: shot };
       }
 

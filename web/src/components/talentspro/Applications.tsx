@@ -1,12 +1,60 @@
 import { useMemo, useState, type FC } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { analyticsApi, applicationsApi } from '@/api';
+import { analyticsApi, applicationsApi, profileApi } from '@/api';
 import { Icon } from './icons';
 import { NEXT_STEP, SENT, STAGE_BADGE, asList, jobOf, shortDate, ago, stageOf, toPct, useAsync, type Stage } from './data';
 import { Badge, EmptyState, Logo, Skeleton, cardStyle, ghostBtn, primaryBtn } from './parts';
+import { AddJob } from './AddJob';
 
 const PAGE = 8;
-const REVIEW = ['matched', 'drafted', 'needs_user'];
+const REVIEW = ['matched', 'drafted'];
+const APPLYING = ['approved', 'needs_user', 'failed'];
+
+/** Approved applications J.A.V.I is sending or filling in now, each with Cancel. */
+const ApplyingList: FC<{ apps: any[]; paused: boolean; reload: () => void }> = ({ apps, paused, reload }) => {
+  const [busy, setBusy] = useState('');
+  const [msg, setMsg] = useState<Record<string, string>>({});
+  if (!apps.length) return <EmptyState icon="folder" title="Nothing is being applied to" body="Approved applications show here while J.A.V.I sends them or fills in their forms. You can cancel any of them." cta={{ to: '/dash/applications?view=review', label: 'Waiting for approval' }} />;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {apps.map((a) => {
+        const j = jobOf(a);
+        const state = a.status === 'needs_user' ? ['Waiting for you', '#FFF5DF', '#8A5A00'] : a.status === 'failed' ? ['Could not send', '#FDECEE', '#B4232F'] : paused ? ['Paused', '#F1F4F8', '#4C5566'] : ['Applying', '#EAF1FF', '#1746C7'];
+        return (
+          <div key={a._id} style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', background: '#fff', borderRadius: 20, padding: '12px 16px' }}>
+            <Logo name={j.company || j.title} size={42} />
+            <div style={{ flex: '1 1 220px', minWidth: 0 }}>
+              <div style={{ fontSize: 14, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{j.title || 'Untitled role'}</div>
+              <div style={{ fontSize: 12, color: '#606979' }}>{[j.company, a.channel === 'form' ? 'application form' : a.channel === 'email' ? 'by email' : ''].filter(Boolean).join(', ')}</div>
+              {msg[a._id] && <div role="status" style={{ fontSize: 12, marginTop: 4, color: /not|could|fail/i.test(msg[a._id]) ? '#B4232F' : '#0B7A4B' }}>{msg[a._id]}</div>}
+            </div>
+            <Badge bg={state[1]} fg={state[2]}>{state[0]}</Badge>
+            <button
+              type="button"
+              className="tp-btn-ghost"
+              disabled={!!busy}
+              onClick={async () => {
+                setBusy(a._id);
+                try {
+                  await applicationsApi.cancel(a._id);
+                  setMsg((m) => ({ ...m, [a._id]: 'Cancelled. Nothing more will be sent; it is back in Waiting for approval.' }));
+                  reload();
+                } catch (e: any) {
+                  setMsg((m) => ({ ...m, [a._id]: e?.message || 'Could not cancel.' }));
+                } finally {
+                  setBusy('');
+                }
+              }}
+              style={{ ...ghostBtn, height: 36, padding: '0 16px', fontSize: 12, color: '#B4232F' }}
+            >
+              {busy === a._id ? 'Cancelling…' : 'Cancel'}
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
 
 /** Drafts waiting for you: J.A.V.I sends nothing until you approve it (review mode). */
 const ReviewList: FC<{ apps: any[]; loading: boolean; error: string | null; reload: () => void }> = ({ apps, loading, error, reload }) => {
@@ -43,7 +91,7 @@ const ReviewList: FC<{ apps: any[]; loading: boolean; error: string | null; relo
 
   if (loading) return <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{[0, 1, 2].map((i) => <Skeleton key={i} h={66} r={20} />)}</div>;
   if (error) return <EmptyState icon="close" title="Couldn't load drafts" body={error} />;
-  if (!apps.length) return <EmptyState icon="doc" title="Nothing waiting for approval" body="When J.A.V.I drafts an application from a job you added, it appears here for you to check and approve." cta={{ to: '/dash/jobs', label: 'Add jobs' }} />;
+  if (!apps.length) return <EmptyState icon="doc" title="Nothing waiting for approval" body="When J.A.V.I drafts an application from a job you added, it appears here for you to check and approve." cta={{ to: '/dash/applications?add=1', label: 'Add jobs' }} />;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '0 6px 6px', flexWrap: 'wrap' }}>
@@ -99,15 +147,30 @@ export const Applications: FC = () => {
   const q = (params.get('q') || '').toLowerCase();
   const [shown, setShown] = useState(PAGE);
   const [newest, setNewest] = useState(true);
-  const view = params.get('view') === 'review' ? 'review' : 'sent';
+  const view = (['review', 'applying'] as const).find((v) => v === params.get('view')) ?? 'sent';
+  const prof = useAsync(() => profileApi.get(), []);
+  const paused = !!((prof.data as any)?.profile ?? prof.data)?.rules?.paused;
+  const [pausing, setPausing] = useState(false);
+  const togglePause = async () => {
+    setPausing(true);
+    try {
+      await applicationsApi.pause(!paused);
+      prof.reload();
+      res.reload();
+    } finally {
+      setPausing(false);
+    }
+  };
+  const [adding, setAdding] = useState(params.get('add') === '1');
   const res = useAsync(() => applicationsApi.list({ limit: 100 } as any), []);
   const ov = useAsync(() => analyticsApi.overview(), []);
 
   const sent = useMemo(() => asList(res.data, 'applications').filter((a) => SENT.includes(a.status)), [res.data]);
   const review = useMemo(() => asList(res.data, 'applications').filter((a) => REVIEW.includes(a.status)).sort((a, b) => (b.score ?? 0) - (a.score ?? 0)), [res.data]);
-  const setView = (v: 'sent' | 'review') => {
+  const applying = useMemo(() => asList(res.data, 'applications').filter((a) => APPLYING.includes(a.status)), [res.data]);
+  const setView = (v: 'sent' | 'review' | 'applying') => {
     const n = new URLSearchParams(params);
-    v === 'review' ? n.set('view', 'review') : n.delete('view');
+    v === 'sent' ? n.delete('view') : n.set('view', v);
     setParams(n, { replace: true });
   };
   const counts = { all: sent.length, submitted: 0, review: 0, interview: 0 } as Record<string, number>;
@@ -161,20 +224,29 @@ export const Applications: FC = () => {
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
           <button type="button" className="tp-btn-ghost" onClick={exportCsv} disabled={!rows.length} style={ghostBtn}>Export</button>
-          <Link to="/dash/jobs" className="tp-btn-primary" style={{ ...primaryBtn, color: '#fff' }}>Find jobs</Link>
+          <button type="button" className="tp-btn-ghost" disabled={pausing || prof.loading} onClick={togglePause} aria-pressed={paused} style={{ ...ghostBtn, gap: 8, color: paused ? '#8A5A00' : '#17191F', borderColor: paused ? '#F6DFA8' : undefined, background: paused ? '#FFF5DF' : undefined }}>
+            <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: paused ? '#D97706' : '#0F9D6B' }} />
+            {pausing ? 'Saving…' : paused ? 'Resume applying' : 'Pause applying'}
+          </button>
+          <button type="button" className="tp-btn-primary" onClick={() => setAdding(true)} style={{ ...primaryBtn, color: '#fff' }}>Add jobs</button>
         </div>
       </div>
 
       <div style={{ marginTop: 24, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {(['sent', 'review'] as const).map((v) => (
+        {(['sent', 'review', 'applying'] as const).map((v) => (
           <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} style={{ height: 44, padding: '0 8px 0 18px', borderRadius: 999, fontSize: 13, fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: 10, background: view === v ? '#2457E8' : 'rgba(255,255,255,.7)', color: view === v ? '#fff' : '#17191F', border: `1px solid ${view === v ? '#2457E8' : '#E3E9F2'}` }}>
-            {v === 'sent' ? 'Sent' : 'Waiting for approval'}
-            <span style={{ minWidth: 28, height: 28, padding: '0 8px', borderRadius: 999, fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: view === v ? 'rgba(255,255,255,.2)' : '#F1F4F8', color: view === v ? '#fff' : '#4C5566' }}>{res.loading ? '–' : v === 'sent' ? sent.length : review.length}</span>
+            {v === 'sent' ? 'Sent' : v === 'review' ? 'Waiting for approval' : 'Applying'}
+            <span style={{ minWidth: 28, height: 28, padding: '0 8px', borderRadius: 999, fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: view === v ? 'rgba(255,255,255,.2)' : '#F1F4F8', color: view === v ? '#fff' : '#4C5566' }}>{res.loading ? '–' : v === 'sent' ? sent.length : v === 'review' ? review.length : applying.length}</span>
           </button>
         ))}
       </div>
 
-      {view === 'review' ? (
+      {view === 'applying' ? (
+        <div className="tp-card" style={{ ...cardStyle, marginTop: 20, padding: 16 }}>
+          {paused && <div role="status" style={{ background: '#FFF5DF', color: '#8A5A00', borderRadius: 14, padding: '10px 14px', fontSize: 13, marginBottom: 10 }}>J.A.V.I is paused. Nothing is sent and any form being filled in stops before submitting. Press Resume applying to carry on.</div>}
+          <ApplyingList apps={applying} paused={paused} reload={res.reload} />
+        </div>
+      ) : view === 'review' ? (
         <div className="tp-card" style={{ ...cardStyle, marginTop: 20, padding: 16 }}>
           <ReviewList apps={review} loading={res.loading} error={res.error} reload={res.reload} />
         </div>
@@ -274,6 +346,7 @@ export const Applications: FC = () => {
       </div>
         </>
       )}
+      {adding && <AddJob onClose={() => setAdding(false)} onDone={() => { setAdding(false); res.reload(); }} />}
     </main>
   );
 };

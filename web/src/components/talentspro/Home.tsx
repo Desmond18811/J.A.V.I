@@ -169,7 +169,7 @@ export const Home: FC = () => {
           {ints.loading ? (
             [0, 1, 2].map((i) => <Skeleton key={i} h={68} r={20} />)
           ) : interviewItems.length === 0 ? (
-            <EmptyState icon="camera" title="No interviews yet" body="When a recruiter replies and an interview starts, it is tracked here." cta={{ to: '/dash/jobs', label: 'Find jobs' }} />
+            <EmptyState icon="camera" title="No interviews yet" body="When a recruiter replies and an interview starts, it is tracked here." cta={{ to: '/dash/applications?view=review', label: 'Waiting for approval' }} />
           ) : (
             interviewItems.map((a: any) => {
               const j = jobOf(a);
@@ -233,7 +233,7 @@ export const Home: FC = () => {
 
       <section style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginTop: 16, alignItems: 'stretch', flex: '1 0 auto' }}>
         <div className="tp-card" style={{ ...cardStyle, flex: '1.35 1 560px', gap: 14 }}>
-          <CardHead title="Recommended Jobs" to="/dash/jobs" extra={<button type="button" onClick={() => setAdding(true)} className="tp-btn-primary" style={{ ...primaryBtn, height: 36, padding: '0 14px', fontSize: 12, gap: 6 }}><Icon name="plus" size={14} />Add job</button>} />
+          <CardHead title="Recommended Jobs" to="/dash/applications?view=review" extra={<button type="button" onClick={() => setAdding(true)} className="tp-btn-primary" style={{ ...primaryBtn, height: 36, padding: '0 14px', fontSize: 12, gap: 6 }}><Icon name="plus" size={14} />Add job</button>} />
           <div className="tp-jobs-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 10 }}>
             {apps.loading ? (
               [0, 1].map((i) => <Skeleton key={i} h={96} r={20} />)

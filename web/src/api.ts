@@ -511,7 +511,8 @@ export const jobsApi = {
   addLinks: async (urls: string[]): Promise<{
     count: number;
     queued: number;
-    results: Array<{ url: string; status: 'queued' | 'already_added' | 'failed'; title?: string; company?: string; error?: string }>;
+    skipped?: number;
+    results: Array<{ url: string; status: 'queued' | 'already_added' | 'skipped' | 'failed'; title?: string; company?: string; error?: string; reasons?: string[] }>;
   }> => {
     return api('/jobs/links', { method: 'POST', json: { urls } });
   },
@@ -575,6 +576,10 @@ export const applicationsApi = {
   },
 
   /** Approve drafted application for submission */
+  /** Stop applying to this one; it goes back to waiting for approval. */
+  cancel: (id: string): Promise<any> => api(`/applications/${id}/cancel`, { method: 'POST' }),
+  /** Pause or resume all applying. */
+  pause: (paused: boolean): Promise<{ paused: boolean; resumed: number }> => api('/applications/pause', { method: 'POST', json: { paused } }),
   approve: async (id: string): Promise<any> => {
     return api(`/applications/${id}/approve`, { method: 'POST' });
   },
@@ -854,7 +859,7 @@ export interface TelegramStatus {
 export const telegramApi = {
   status: (): Promise<TelegramStatus> => api('/telegram'),
   /** A one-time t.me link; tapping Start in the bot connects this account. */
-  link: (): Promise<{ url: string; bot: string }> => api('/telegram/link', { method: 'POST' }),
+  link: (): Promise<{ url: string; bot: string; code: string }> => api('/telegram/link', { method: 'POST' }),
   unlink: (): Promise<TelegramStatus> => api('/telegram/link', { method: 'DELETE' }),
   test: (): Promise<{ sent: boolean }> => api('/telegram/test', { method: 'POST' }),
 };

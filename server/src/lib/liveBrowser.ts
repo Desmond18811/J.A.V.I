@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { chromium, type Browser, type BrowserContext } from 'playwright';
+import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
 import { env } from '../config/env';
 import { logger } from './logger';
 import { storageRoot } from './storage';
@@ -16,16 +16,28 @@ import { storageRoot } from './storage';
  * Sign in to Google once in that window; the session persists across restarts.
  */
 
+// Chrome first: Brave kept switching off remote control of its window. Brave stays as a fallback.
 const CANDIDATES = [
-  '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/usr/bin/brave-browser',
   '/usr/bin/google-chrome',
-  'C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe',
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
+  '/usr/bin/brave-browser',
+  'C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe',
 ];
 
-export const liveProfileDir = env.LIVE_BROWSER_PROFILE || path.join(storageRoot, 'browser-profile');
+const isBrave = (exe: string) => /brave/i.test(exe);
+
+/** Each browser keeps its own JAVI profile, so switching browsers never mixes their data. */
+export const liveProfileDir =
+  env.LIVE_BROWSER_PROFILE ||
+  path.join(storageRoot, (() => {
+    try {
+      return isBrave(browserPath()) ? 'browser-profile' : 'chrome-profile';
+    } catch {
+      return 'chrome-profile';
+    }
+  })());
 
 let browser: Browser | null = null;
 let connecting: Promise<Browser> | null = null;
@@ -98,4 +110,41 @@ export async function disconnectLiveBrowser(): Promise<void> {
   // For a CDP connection, close() just disconnects; the browser and its tabs stay open.
   await browser?.close().catch(() => undefined);
   browser = null;
+}
+
+const EMPTY = /^(about:blank|chrome:\/\/newtab\/?|chrome:\/\/new-tab-page\/?|brave:\/\/newtab\/?)$/;
+let readerTab: Page | null = null;
+
+/** A new tab in the JAVI window itself. With no window open (macOS keeps the app running), opens one. */
+async function newTabInWindow(context: BrowserContext): Promise<Page> {
+  const b = await getLiveBrowser();
+  const cdp = await b.newBrowserCDPSession();
+  try {
+    const opened = context.waitForEvent('page', { timeout: 15_000 });
+    try {
+      await cdp.send('Target.createTarget', { url: 'about:blank', newWindow: false, background: false });
+    } catch (err) {
+      if (!/no browser is open/i.test(String((err as Error)?.message))) throw err;
+      await cdp.send('Target.createTarget', { url: 'about:blank', newWindow: true, background: false });
+    }
+    return await opened;
+  } finally {
+    await cdp.detach().catch(() => undefined);
+  }
+}
+
+/**
+ * Shows `url` as a tab in the JAVI window and brings it to the front. An empty tab is used before opening
+ * another. `reuse: 'reader'` keeps one tab for reading job pages. `navigate: false` leaves loading to the caller.
+ */
+export async function openLiveTab(url: string, opts: { reuse?: 'reader'; navigate?: boolean } = {}): Promise<Page> {
+  const context = await getLiveContext();
+  let page: Page | null = null;
+  if (opts.reuse === 'reader' && readerTab && !readerTab.isClosed()) page = readerTab;
+  page ??= context.pages().find((p) => !p.isClosed() && EMPTY.test(p.url())) ?? null;
+  page ??= await newTabInWindow(context);
+  if (opts.reuse === 'reader') readerTab = page;
+  await page.bringToFront().catch(() => undefined);
+  if (opts.navigate !== false) await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45_000 });
+  return page;
 }

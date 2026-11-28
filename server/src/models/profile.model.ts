@@ -76,6 +76,8 @@ export interface CareerPage {
 export interface Rules {
   dailySendCap: number;
   approvalMode: 'review' | 'auto';
+  /** The user pressed Pause: nothing is sent and live sessions stop until they resume. */
+  paused?: boolean;
   autoApproveMinScore: number;
   sendingHours: { start: number; end: number; timezone: string };
   weekdaysOnly: boolean;
@@ -337,6 +339,7 @@ const profileSchema = new Schema<IProfile>(
     rules: {
       dailySendCap: { type: Number, default: 15, min: 1, max: 50 },
       approvalMode: { type: String, enum: ['review', 'auto'], default: 'review' },
+      paused: { type: Boolean, default: false },
       autoApproveMinScore: { type: Number, default: 0.75 },
       sendingHours: {
         start: { type: Number, default: 8 },

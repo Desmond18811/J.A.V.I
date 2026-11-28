@@ -7,7 +7,9 @@ import type { NeedsReason, TaskQuestion } from '../models/task.model';
 export type AdapterResult =
   | { status: 'sent'; ref?: { messageId?: string; threadId?: string }; screenshotPath?: string; detail?: string }
   | { status: 'needs_user'; reason: NeedsReason; detail: string; questions?: TaskQuestion[]; payload?: Record<string, unknown>; /** Task already opened (live sessions); don't open another. */ taskId?: string }
-  | { status: 'failed'; error: string; retryable: boolean };
+  | { status: 'failed'; error: string; retryable: boolean }
+  /** The user paused J.A.V.I or cancelled this application while it was being applied to. */
+  | { status: 'stopped'; reason: 'paused' | 'cancelled'; detail: string };
 
 export interface ApplyContext {
   userId: string;

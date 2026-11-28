@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { Types } from 'mongoose';
+import { installMemoryModel, matches } from './memoryModel';
 import { User } from '../models/user.model';
 import { Profile } from '../models/profile.model';
 import { JobPost } from '../models/jobPost.model';
@@ -493,6 +494,18 @@ export function activateMemoryDb(): void {
       then: (resolve: any) => resolve(p),
     };
   };
+  // Matching and ingest list profiles (all verified ones, or one user's); filters must be honoured.
+  (Profile as any).find = (query?: any) => {
+    const rows = memoryProfiles.filter((x) => matches(x, query));
+    const c: any = {
+      select: () => c,
+      sort: () => c,
+      limit: (n: number) => ((rows.length = Math.min(rows.length, n)), c),
+      lean: () => Promise.resolve(rows),
+      then: (res: any, rej: any) => Promise.resolve(rows).then(res, rej),
+    };
+    return c;
+  };
   (Profile as any).findOneAndUpdate = (query: any, update: any, opts: any) => {
     let p = memoryProfiles.find(
       (x) =>
@@ -572,46 +585,10 @@ export function activateMemoryDb(): void {
     return Promise.resolve(p);
   };
 
-  // 4. JobPost
-  (JobPost as any).find = () => createQueryChain(memoryJobs);
-  (JobPost as any).countDocuments = () => Promise.resolve(memoryJobs.length);
-  (JobPost as any).findOne = (q?: any) => {
-    const found = q?._id ? memoryJobs.find((j) => String(j._id) === String(q._id)) : memoryJobs[0];
-    return Promise.resolve(found || null);
-  };
-  (JobPost as any).create = (doc: any) => {
-    const j = { _id: new Types.ObjectId(), id: String(new Types.ObjectId()), ...doc };
-    memoryJobs.push(j);
-    return Promise.resolve(j);
-  };
-
-  // 5. Application
-  (Application as any).find = (query?: any) => {
-    let filtered = [...memoryApplications];
-    if (query?.status) {
-      filtered = filtered.filter((a) => a.status === query.status);
-    }
-    return createQueryChain(filtered);
-  };
-  // Honour the filters the safety rules use (per-user approvals, dry-run counts), not just status.
-  (Application as any).countDocuments = (query: any = {}) => {
-    const filtered = memoryApplications.filter((a) => {
-      if (query.userId && String(a.userId) !== String(query.userId)) return false;
-      if (query.channel && a.channel !== query.channel) return false;
-      if (query.status) {
-        const allowed: string[] = typeof query.status === 'object' && query.status.$in ? query.status.$in : [query.status];
-        if (!allowed.includes(a.status)) return false;
-      }
-      if (query['history.note'] && !(a.history ?? []).some((h: any) => h.note === query['history.note'])) return false;
-      return true;
-    });
-    return Promise.resolve(filtered.length);
-  };
-  (Application as any).create = (doc: any) => {
-    const appDoc = { _id: new Types.ObjectId(), ...doc };
-    memoryApplications.push(appDoc);
-    return Promise.resolve(appDoc);
-  };
+  // 4-5. JobPost and Application: real query support (filters, unique keys, findById, populate), because the
+  // whole pipeline (add link -> match -> draft -> approve -> apply) reads and updates them.
+  installMemoryModel(JobPost, memoryJobs, { unique: [['dedupeHash']] });
+  installMemoryModel(Application, memoryApplications, { unique: [['userId', 'jobId']], refs: { jobId: () => memoryJobs } });
 
   // 6. Task
   // Tasks are real documents here (id, save) because the reply link and live sessions read and update them.

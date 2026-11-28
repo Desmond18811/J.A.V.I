@@ -63,7 +63,7 @@ const TelegramCard: FC = () => {
         {t?.linked ? (
           <button type="button" className="tp-btn-primary" disabled={busy} onClick={() => run(() => telegramApi.test())} style={{ ...primaryBtn, color: '#fff' }}>{busy ? 'Sending…' : 'Send test message'}</button>
         ) : (
-          <button type="button" className="tp-btn-primary" disabled={busy || !t?.configured} onClick={() => run(async () => { const r = await telegramApi.link(); window.open(r.url, '_blank', 'noopener'); return { ...r, next: 'Tap Start in the bot, then refresh this page.' }; })} style={{ ...primaryBtn, color: '#fff', opacity: t?.configured ? 1 : 0.5 }}>Connect Telegram</button>
+          <button type="button" className="tp-btn-primary" disabled={busy || !t?.configured} onClick={() => run(async () => { const r = await telegramApi.link(); window.open(r.url, '_blank', 'noopener'); return { ...r, next: `Tap Start in @${r.bot}, or send it the code ${r.code}. Then press Refresh.` }; })} style={{ ...primaryBtn, color: '#fff', opacity: t?.configured ? 1 : 0.5 }}>Connect Telegram</button>
         )}
         <button type="button" className="tp-btn-ghost" onClick={st.reload} style={ghostBtn}>Refresh</button>
       </div>
@@ -115,7 +115,6 @@ export const TestLab: FC = () => {
             <Badge bg={st.data?.whatsappConfigured ? '#E6F9F0' : '#FFF5DF'} fg={st.data?.whatsappConfigured ? '#0B7A4B' : '#8A5A00'}>{st.data?.whatsappConfigured ? 'Provider configured' : 'Provider not configured'}</Badge>
             {!on && <span style={{ fontSize: 13, color: '#606979' }}>Set ENABLE_TEST_ROUTES=true in server/.env and restart the server.</span>}
             <span style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
-              <Link to="/dash/jobs" className="tp-btn-ghost" style={{ ...ghostBtn, height: 36, padding: '0 16px', fontSize: 12 }}>Find jobs</Link>
               <Link to="/dash/business" className="tp-btn-ghost" style={{ ...ghostBtn, height: 36, padding: '0 16px', fontSize: 12 }}>Business mode</Link>
             </span>
           </>

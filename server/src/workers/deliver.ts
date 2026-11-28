@@ -13,6 +13,7 @@ import { checkSend, releaseDailySlot, reserveDailySlot } from '../services/safet
 import { oneOffAnswers, openTask } from '../services/task.service';
 import { Task } from '../models/task.model';
 import { enqueueDelivery } from '../queues';
+import { stopReason } from '../services/control.service';
 
 /** Shared by the "send" queue (email, assisted) and the "browser" queue (forms). */
 export async function deliverProcessor(job: Job<{ applicationId: string }>) {
@@ -22,6 +23,8 @@ export async function deliverProcessor(job: Job<{ applicationId: string }>) {
   if (!post || !profile) return { skipped: 'missing job or profile' };
 
   const userId = String(app.userId);
+  // Paused: leave it approved; resuming re-queues it.
+  if (profile.rules?.paused) return { skipped: 'paused' };
   const recipient = app.channel === 'email' ? post.applyMethod.email : undefined;
 
   // 1. Rules: blocked companies, suppression list, duplicate-apply guard, sending hours.
@@ -52,6 +55,13 @@ export async function deliverProcessor(job: Job<{ applicationId: string }>) {
     result = { status: 'failed', error: errorMessage(err), retryable: true };
   }
   if (usesSlot && result.status !== 'sent') await releaseDailySlot(userId, profile.rules);
+
+  // Stopped by the user mid-way: nothing was submitted. Pause leaves it approved (re-queued on resume);
+  // cancel already moved it back to waiting for approval.
+  if (result.status === 'stopped') {
+    await audit({ userId, applicationId: app._id, action: 'send', channel: app.channel, to: post.applyMethod.formUrl ?? post.url, result: 'blocked', detail: result.detail });
+    return { stopped: result.reason };
+  }
 
   await audit({
     userId,

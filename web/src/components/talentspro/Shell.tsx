@@ -18,8 +18,6 @@ export const useTp = () => useOutletContext<TpContext>();
 const RAIL: { to: string; icon: string; label: string; end?: boolean; extra?: boolean }[] = [
   { to: '/dash', icon: 'home', label: 'Dashboard', end: true },
   { to: '/dash/applications', icon: 'folder', label: 'Applications' },
-  { to: '/dash/jobs', icon: 'briefcase', label: 'Find jobs' },
-  { to: '/dash/saved', icon: 'star', label: 'Saved jobs', extra: true },
   { to: '#calendar', icon: 'calendar', label: 'Calendar' },
   { to: '/dash/analytics', icon: 'analytics', label: 'Analytics', extra: true },
   { to: '/dash/business', icon: 'business', label: 'Business mode' },
@@ -304,7 +302,7 @@ export const Shell: FC = () => {
         <header style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', position: 'relative', zIndex: 10 }}>
           <div className="tp-show-sm" style={{ alignItems: 'center', gap: 10, marginRight: 'auto' }}>
             <LogoMark size={36} />
-            <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: '-.01em' }}>TalentsPro</span>
+            <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: '-.01em' }}>J.A.V.I</span>
           </div>
 
           {searchOpen ? (
@@ -313,14 +311,14 @@ export const Shell: FC = () => {
               role="search"
               onSubmit={(e) => {
                 e.preventDefault();
-                const base = /^\/dash\/(jobs|saved)/.test(loc.pathname) ? '/dash/jobs' : '/dash/applications';
+                const base = '/dash/applications';
                 nav(`${base}${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`);
                 setSearchOpen(false);
               }}
               style={{ flex: '0 1 280px', height: 48, padding: '0 4px 0 16px', borderRadius: 999, background: '#fff', border: '1px solid #E3E9F2', display: 'flex', alignItems: 'center', gap: 10 }}
             >
               <span style={{ color: '#606979', display: 'flex' }}><Icon name="search" size={16} /></span>
-              <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={/^\/dash\/(jobs|saved)/.test(loc.pathname) ? 'Search jobs…' : 'Search applications…'} aria-label="Search" style={{ flex: 1, minWidth: 0, border: 0, outline: 0, background: 'none', font: 'inherit', fontSize: 13 }} />
+              <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search applications…" aria-label="Search" style={{ flex: 1, minWidth: 0, border: 0, outline: 0, background: 'none', font: 'inherit', fontSize: 13 }} />
               <button type="button" aria-label="Close search" onClick={() => setSearchOpen(false)} style={{ ...circle(44), border: 0, background: '#F5F8FC', color: '#606979' }}>
                 <Icon name="close" size={16} />
               </button>

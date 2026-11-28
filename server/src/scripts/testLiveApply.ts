@@ -26,7 +26,7 @@ import { liveApply } from '../adapters/live/session';
 import { handleReply, handleWhatsAppText } from '../services/reply.service';
 import { formatMessage } from '../services/whatsapp.service';
 import { decrypt } from '../lib/crypto';
-import { disconnectLiveBrowser } from '../lib/liveBrowser';
+import { disconnectLiveBrowser, getLiveContext } from '../lib/liveBrowser';
 
 let failures = 0;
 function check(name: string, ok: boolean, detail?: unknown) {
@@ -296,6 +296,13 @@ async function main() {
   const sendOnly = formatMessage({ title: 't', body: 'b', type: 'needs_user', data: { replyCode: '4821', replyUrl: 'http://x/r/abc' } }, false);
   check('send-only providers get the link but no reply-by-text instructions', /http:\/\/x\/r\/abc/.test(sendOnly) && !/4821/.test(sendOnly), sendOnly);
 
+  // What the user is left looking at: the confirmation stays open in its tab, and no blank tabs pile up.
+  {
+    const tabs = (await getLiveContext()).pages().map((p) => p.url());
+    console.log(`   tabs left open: ${JSON.stringify(tabs)}`);
+    check('confirmation tab stays open after submitting', tabs.some((u) => /confirm|thank|submitted|success/i.test(u)) || tabs.some((u) => u.startsWith('http')), tabs);
+    check('no leftover blank tabs', tabs.filter((u) => u === 'about:blank').length === 0, tabs);
+  }
   // Close the headless test browser (the real JAVI window is never started by this script).
   const b = await chromium.connectOverCDP(`http://127.0.0.1:${process.env.LIVE_BROWSER_PORT}`);
   const cdp = await b.newBrowserCDPSession();

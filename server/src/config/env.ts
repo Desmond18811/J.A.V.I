@@ -69,6 +69,8 @@ const schema = z.object({
   ADZUNA_APP_ID: z.string().default(''),
   ADZUNA_APP_KEY: z.string().default(''),
   ADZUNA_COUNTRY: z.string().default('gb'),
+  // Automatic job sources (RemoteOK, RSS, Adzuna, career pages). Off: jobs come only from links and files you add.
+  AUTO_SOURCES: z.string().default('false').transform((v) => v.toLowerCase() === 'true'),
   INGEST_EVERY_MINUTES: z.coerce.number().min(30).default(180),
   MATCH_THRESHOLD: z.coerce.number().min(0).max(1).default(0.35),
 

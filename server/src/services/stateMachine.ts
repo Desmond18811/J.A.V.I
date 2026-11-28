@@ -5,9 +5,10 @@ const ALLOWED: Record<AppState, AppState[]> = {
   discovered: ['matched', 'archived'],
   matched: ['drafted', 'archived'],
   drafted: ['drafted', 'approved', 'archived'],
-  approved: ['sent', 'needs_user', 'failed', 'archived'],
-  needs_user: ['approved', 'sent', 'archived'],
-  failed: ['approved', 'archived'],
+  // 'drafted' from these = the user cancelled it; it goes back to waiting for approval.
+  approved: ['sent', 'needs_user', 'failed', 'archived', 'drafted'],
+  needs_user: ['approved', 'sent', 'archived', 'drafted'],
+  failed: ['approved', 'archived', 'drafted'],
   sent: ['replied', 'interview', 'rejected', 'no_response', 'offer'],
   replied: ['interview', 'offer', 'rejected', 'no_response'],
   no_response: ['replied', 'interview', 'rejected', 'archived'],

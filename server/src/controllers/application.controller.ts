@@ -5,6 +5,8 @@ import { currentUser } from '../middleware/auth';
 import { Application, APP_STATES } from '../models/application.model';
 import { enqueueDelivery, enqueueGenerate } from '../queues';
 import { transition, USER_SETTABLE } from '../services/stateMachine';
+import { Profile } from '../models/profile.model';
+import { Task } from '../models/task.model';
 
 export async function loadOwnedApplication(userId: string, id: string) {
   const app = await Application.findOne({ _id: id, userId });
@@ -75,6 +77,41 @@ export class ApplicationController {
     if (!['matched', 'drafted'].includes(app.status)) throw new AppError(409, `Cannot regenerate a ${app.status} application`);
     await enqueueGenerate(app.id);
     res.status(202).json({ queued: true });
+  }
+
+  /** Stop applying to this one. It goes back to waiting for approval; a live session stops before submitting. */
+  static async cancel(req: Request, res: Response) {
+    const userId = currentUser(req);
+    const app = await loadOwnedApplication(userId, req.params.id);
+    if (!['approved', 'needs_user', 'failed'].includes(app.status)) throw new AppError(409, `Nothing to cancel: this application is ${app.status}.`);
+    await transition(app, 'drafted', 'cancelled by you');
+    // Questions J.A.V.I asked for this application no longer need an answer.
+    const open = (await Task.find({ userId, status: 'open' })).filter((t: any) => String(t.applicationId) === String(app._id));
+    for (const t of open as any[]) {
+      t.status = 'dismissed';
+      t.live = false;
+      await t.save();
+    }
+    res.json(app);
+  }
+
+  /** Pause or resume all applying. Resuming re-queues everything that was approved. */
+  static async pause(req: Request, res: Response) {
+    const userId = currentUser(req);
+    const { paused } = parseBody(z.object({ paused: z.boolean() }), req.body);
+    const profile: any = await Profile.findOne({ userId });
+    if (!profile) throw new AppError(404, 'Profile not found');
+    profile.set('rules', { ...(typeof profile.toObject === 'function' ? profile.toObject().rules : profile.rules), paused });
+    await profile.save();
+    let resumed = 0;
+    if (!paused) {
+      const approved = (await Application.find({ userId, status: 'approved' })).filter((a: any) => String(a.userId) === userId && a.status === 'approved');
+      for (const a of approved as any[]) {
+        await enqueueDelivery({ id: String(a._id ?? a.id), channel: a.channel });
+        resumed++;
+      }
+    }
+    res.json({ paused, resumed });
   }
 
   static async archive(req: Request, res: Response) {

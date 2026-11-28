@@ -6,7 +6,6 @@ import { Applications } from '@/components/talentspro/Applications';
 import { Analytics } from '@/components/talentspro/Analytics';
 import { Business } from '@/components/talentspro/Business';
 import { TestLab } from '@/components/talentspro/TestLab';
-import { Jobs } from '@/components/talentspro/Jobs';
 import { ComingSoon, NotFound, ProfilePage } from '@/components/talentspro/Pages';
 
 export const DashboardPage: FC = () => (
@@ -17,8 +16,9 @@ export const DashboardPage: FC = () => (
       <Route path="profile" element={<ProfilePage />} />
       <Route path="analytics" element={<Analytics />} />
       <Route path="calendar" element={<Navigate to="/dash?calendar=1" replace />} />
-      <Route path="jobs" element={<Jobs />} />
-      <Route path="saved" element={<Jobs saved />} />
+      {/* Jobs come in through links, files and Business mode; the old Find jobs and Saved pages lead to Applications. */}
+      <Route path="jobs" element={<Navigate to="/dash/applications" replace />} />
+      <Route path="saved" element={<Navigate to="/dash/applications" replace />} />
       <Route path="messages" element={<ComingSoon page="messages" />} />
       <Route path="test" element={<TestLab />} />
       <Route path="business" element={<Business />} />
@@ -28,3 +28,4 @@ export const DashboardPage: FC = () => (
 );
 
 export default DashboardPage;
+

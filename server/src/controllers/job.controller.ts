@@ -3,12 +3,14 @@ import { z } from 'zod';
 import pdfParse from 'pdf-parse/lib/pdf-parse.js';
 import * as XLSX from 'xlsx';
 import { AppError, errorMessage, parseBody } from '../lib/http';
+import { fetchText } from '../lib/net';
 import { clip, safeHost } from '../lib/normalize';
 import { currentUser } from '../middleware/auth';
 import { JobPost } from '../models/jobPost.model';
 import { Application } from '../models/application.model';
 import { defaultJobOpts, queues } from '../queues';
 import { jobFromLink, readJobPage, upsertJob } from '../services/job.service';
+import { fitFor } from '../matching/fit';
 import type { RawJob } from '../sources/types';
 
 export const ManualJobSchema = z
@@ -33,16 +35,30 @@ export function extractUrls(values: unknown[]): string[] {
   return [...out];
 }
 
-/** Save each link as a job (rendering JS pages), then match it to this user, which tailors and applies per their rules. */
+/**
+ * Matching only for jobs that suit this person (role, location, eligibility, salary, score). The ones that
+ * don't are dropped here, with the reason, so J.A.V.I never drafts or applies to them.
+ */
+async function matchIfFit(userId: string, job: any): Promise<{ fit: boolean; reasons: string[] }> {
+  const f = await fitFor(userId, job);
+  if (f.fit) await queues.match.add('match', { jobId: String(job.id ?? job._id), userId }, defaultJobOpts);
+  return f;
+}
+
+/** Save each link as a job (rendering JS pages), then match it to this user if it fits them. */
 async function queueLinks(userId: string, urls: string[]) {
-  const results: Array<{ url: string; status: 'queued' | 'already_added' | 'failed'; jobId?: string; title?: string; company?: string; error?: string }> = [];
+  const results: Array<{ url: string; status: 'queued' | 'already_added' | 'skipped' | 'failed'; jobId?: string; title?: string; company?: string; error?: string; reasons?: string[] }> = [];
   const queue = [...urls];
   const worker = async () => {
     for (let url = queue.shift(); url; url = queue.shift()) {
       try {
         const { job, isNew } = await jobFromLink(url);
-        await queues.match.add('match', { jobId: job.id, userId }, defaultJobOpts);
-        results.push({ url, status: isNew ? 'queued' : 'already_added', jobId: job.id, title: job.title, company: job.company });
+        const f = await matchIfFit(userId, job);
+        results.push(
+          f.fit
+            ? { url, status: isNew ? 'queued' : 'already_added', jobId: job.id, title: job.title, company: job.company }
+            : { url, status: 'skipped', jobId: job.id, title: job.title, company: job.company, reasons: f.reasons, error: `doesn't fit you: ${f.reasons.join('; ')}` },
+        );
       } catch (err) {
         results.push({ url, status: 'failed', error: errorMessage(err) });
       }
@@ -52,20 +68,69 @@ async function queueLinks(userId: string, urls: string[]) {
   return results.sort((a, b) => urls.indexOf(a.url) - urls.indexOf(b.url));
 }
 
+/**
+ * A Google Sheet or Doc link → its plain export URL. Job lists are often kept in a Sheet; the export is readable
+ * without a browser when the file is shared as "Anyone with the link can view".
+ */
+export function googleListUrl(raw: string): string | null {
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (u.hostname !== 'docs.google.com') return null;
+  const sheet = u.pathname.match(/^\/spreadsheets\/d\/([\w-]+)/);
+  if (sheet) {
+    const gid = u.searchParams.get('gid') ?? u.hash.match(/gid=(\d+)/)?.[1];
+    return `https://docs.google.com/spreadsheets/d/${sheet[1]}/export?format=csv${gid ? `&gid=${gid}` : ''}`;
+  }
+  const doc = u.pathname.match(/^\/document\/d\/([\w-]+)/);
+  if (doc) return `https://docs.google.com/document/d/${doc[1]}/export?format=txt`;
+  return null;
+}
+
+/** The job links inside a shared Google Sheet/Doc. Throws a clear message when the file isn't shared. */
+export async function linksFromGoogle(raw: string): Promise<string[] | null> {
+  const exportUrl = googleListUrl(raw);
+  if (!exportUrl) return null;
+  const notShared = () =>
+    new AppError(422, "J.A.V.I can't open that Google file: it isn't shared publicly or the link is wrong. In Google Sheets choose Share → 'Anyone with the link' → Viewer, or download it as .xlsx and upload it.", 'google_not_shared');
+  let text: string;
+  try {
+    text = await fetchText(exportUrl, { Accept: 'text/csv, text/plain, */*' });
+  } catch (err) {
+    // Private files redirect to accounts.google.com or answer 401/403; a wrong or unshared link can be 404.
+    if (/accounts\.google|ServiceLogin|-> 40[134]/.test(errorMessage(err))) throw notShared();
+    throw new AppError(422, `Could not read that Google file (${errorMessage(err)}).`);
+  }
+  if (/<html[\s>]/i.test(text.slice(0, 500)) && /accounts\.google|sign in/i.test(text)) throw notShared();
+  const links = extractUrls(text.split(/\r?\n/)).filter((l) => !/^https?:\/\/(docs|drive|accounts)\.google\.com/i.test(l));
+  if (!links.length) throw new AppError(422, 'That Google file has no job links in it.', 'no_links');
+  return links;
+}
+
 export class JobController {
   /** POST /jobs/links {urls}: one link or hundreds. */
   static async links(req: Request, res: Response) {
     const userId = currentUser(req);
     const { urls } = parseBody(LinksSchema, req.body);
-    const clean = extractUrls(urls);
+    const clean: string[] = [];
+    for (const u of extractUrls(urls)) clean.push(...((await linksFromGoogle(u)) ?? [u]));
     if (!clean.length) throw new AppError(400, 'No http(s) links found');
     const results = await queueLinks(userId, clean);
-    res.status(201).json({ count: results.length, queued: results.filter((r) => r.status !== 'failed').length, results });
+    res.status(201).json({ count: results.length, queued: results.filter((r) => r.status === 'queued' || r.status === 'already_added').length, skipped: results.filter((r) => r.status === 'skipped').length, results });
   }
 
   static async manual(req: Request, res: Response) {
     const userId = currentUser(req);
     const b = parseBody(ManualJobSchema, req.body);
+    // A Google Sheet/Doc of job links: add every link in it, like uploading the spreadsheet.
+    const listed = b.url ? await linksFromGoogle(b.url) : null;
+    if (listed) {
+      const results = await queueLinks(userId, [...new Set(listed)].slice(0, 500));
+      return res.status(201).json({ list: true, count: results.length, queued: results.filter((r) => r.status === 'queued' || r.status === 'already_added').length, skipped: results.filter((r) => r.status === 'skipped').length, results });
+    }
 
     let found: Partial<RawJob> = {};
     if (b.url && !(b.title && b.company && b.description)) {
@@ -97,7 +162,8 @@ export class JobController {
     });
     if (!result) throw new AppError(422, 'That job could not be saved');
 
-    await queues.match.add('match', { jobId: result.job.id, userId }, defaultJobOpts);
+    const fit = await matchIfFit(userId, result.job);
+    if (!fit.fit) return res.status(200).json({ job: result.job, isNew: result.isNew, skipped: true, reasons: fit.reasons });
     res.status(201).json({ job: result.job, isNew: result.isNew });
   }
 
@@ -146,7 +212,12 @@ export class JobController {
     const rawJobsToSave: RawJob[] = [];
     const linkRows: string[] = [];
 
-    // 1. Process URL
+    // 1. Process URL (a Google Sheet/Doc is a list of links)
+    const listed = url ? await linksFromGoogle(url) : null;
+    if (listed) {
+      const results = await queueLinks(userId, [...new Set(listed)].slice(0, 500));
+      return res.status(201).json({ list: true, count: results.length, queued: results.filter((r) => r.status === 'queued' || r.status === 'already_added').length, skipped: results.filter((r) => r.status === 'skipped').length, results });
+    }
     if (url) {
       const extracted = await readJobPage(url).catch(() => null);
       if (extracted?.title && extracted?.company) {
@@ -256,6 +327,12 @@ export class JobController {
 
           for (let i = 1; i < lines.length && i <= 50; i++) {
             const cols = lines[i].split(sep).map((c: string) => c.replace(/^["']|["']$/g, '').trim());
+            const rowLink = cols.find((c: string) => /^https?:\/\//i.test(c));
+            if (rowLink) {
+              // The real posting says far more than one row (and decides whether it fits you).
+              linkRows.push(rowLink);
+              continue;
+            }
             if (cols.length >= 2 && cols[0]) {
               rawJobsToSave.push({
                 source: 'import:csv',
@@ -273,13 +350,13 @@ export class JobController {
     }
 
     const savedJobs = [];
+    const skippedRows: { title: string; company: string; reasons: string[] }[] = [];
     for (const rj of rawJobsToSave) {
       const result = await upsertJob(rj).catch(() => null);
       if (result?.job) {
-        savedJobs.push(result.job);
-        if (result.isNew) {
-          await queues.match.add('match', { jobId: result.job.id, userId }, defaultJobOpts).catch(() => null);
-        }
+        const f = await matchIfFit(userId, result.job).catch(() => ({ fit: false, reasons: ['could not be checked'] }));
+        if (f.fit) savedJobs.push(result.job);
+        else skippedRows.push({ title: result.job.title, company: result.job.company, reasons: f.reasons });
       }
     }
 
@@ -287,7 +364,10 @@ export class JobController {
 
     res.status(201).json({
       linkResults,
-      importedCount: savedJobs.length + linkResults.filter((r) => r.status !== 'failed').length,
+      // Only jobs that fit you count as added; the rest are listed with the reason they were dropped.
+      importedCount: savedJobs.length + linkResults.filter((r) => r.status === 'queued' || r.status === 'already_added').length,
+      skippedCount: skippedRows.length + linkResults.filter((r) => r.status === 'skipped').length,
+      skipped: [...skippedRows, ...linkResults.filter((r) => r.status === 'skipped').map((r) => ({ title: r.title ?? r.url, company: r.company ?? '', reasons: r.reasons ?? [] }))],
       jobs: savedJobs,
     });
   }
