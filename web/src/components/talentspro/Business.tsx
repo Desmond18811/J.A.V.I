@@ -431,7 +431,7 @@ const PipelineTab: FC<{ onOpen: (id: string) => void; goFind: () => void; versio
         {([null, ...FLOW] as (LeadStatus | null)[]).map((s) => {
           const active = status === s;
           return (
-            <button key={s ?? 'all'} type="button" onClick={() => setStatus(s)} aria-pressed={active} style={{ height: 40, padding: '0 16px', borderRadius: 999, fontSize: 13, fontWeight: 500, background: active ? '#17191F' : 'rgba(255,255,255,.7)', color: active ? '#fff' : '#17191F', border: `1px solid ${active ? '#17191F' : '#E3E9F2'}` }}>
+            <button key={s ?? 'all'} type="button" onClick={() => setStatus(s)} aria-pressed={active} style={{ height: 40, padding: '0 16px', borderRadius: 999, fontSize: 13, fontWeight: 500, background: active ? '#17191F' : 'rgba(255,255,255,.92)', color: active ? '#fff' : '#17191F', border: `1px solid ${active ? '#17191F' : '#E3E9F2'}` }}>
               {s ? STATUS[s].label : 'All'} {s ? counts[s] ?? 0 : leads.length}
             </button>
           );
@@ -478,15 +478,15 @@ export const Business: FC = () => {
   const go = (t: string) => setParams(t === 'pipeline' ? {} : { tab: t }, { replace: true });
 
   const tabBtn = (k: string, text: string) => (
-    <button key={k} type="button" onClick={() => go(k)} aria-pressed={tab === k} style={{ height: 44, padding: '0 22px', borderRadius: 999, fontSize: 13, fontWeight: 500, background: tab === k ? '#17191F' : 'rgba(255,255,255,.7)', color: tab === k ? '#fff' : '#17191F', border: `1px solid ${tab === k ? '#17191F' : '#E3E9F2'}` }}>{text}</button>
+    <button key={k} type="button" onClick={() => go(k)} aria-pressed={tab === k} style={{ height: 44, padding: '0 22px', borderRadius: 999, fontSize: 13, fontWeight: 500, background: tab === k ? '#17191F' : 'rgba(255,255,255,.92)', color: tab === k ? '#fff' : '#17191F', border: `1px solid ${tab === k ? '#17191F' : '#E3E9F2'}` }}>{text}</button>
   );
 
   return (
     <main style={{ paddingLeft: 8 }}>
       <div style={{ marginTop: 44, display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-end', justifyContent: 'space-between' }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 30, fontWeight: 500, letterSpacing: '-.025em' }}>Business mode</h1>
-          <p style={{ margin: '8px 0 0', fontSize: 14, color: '#606979' }}>Find businesses that need what you build, show them what they are missing, and move each one to a yes.</p>
+          <h1 className="tp-on-bg" style={{ margin: 0, fontSize: 30, fontWeight: 500, letterSpacing: '-.025em' }}>Business mode</h1>
+          <p className="tp-on-bg-muted" style={{ margin: '8px 0 0', fontSize: 14, color: '#606979' }}>Find businesses that need what you build, show them what they are missing, and move each one to a yes.</p>
         </div>
         <button type="button" className="tp-btn-primary" onClick={() => go('find')} style={{ ...primaryBtn, color: '#fff', gap: 8 }}><Icon name="plus" size={16} />Find businesses</button>
       </div>

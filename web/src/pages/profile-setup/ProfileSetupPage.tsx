@@ -240,7 +240,7 @@ export const ProfileSetupPage: FC = () => {
       style={{
         width: '100%',
         minHeight: '100vh',
-        background: '#ffffff',
+        background: 'transparent',
         fontFamily: "Montserrat, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
         display: 'flex',
         flexDirection: 'column',
@@ -248,19 +248,6 @@ export const ProfileSetupPage: FC = () => {
         overflowX: 'hidden',
       }}
     >
-      <div
-        style={{
-          position: 'fixed',
-          left: 0,
-          bottom: 0,
-          width: '100%',
-          height: '55%',
-          background:
-            'radial-gradient(ellipse 65% 85% at 0% 100%, rgba(60,115,255,0.22), rgba(60,115,255,0) 70%), radial-gradient(ellipse 60% 75% at 28% 100%, rgba(20,190,180,0.22), rgba(20,190,180,0) 70%)',
-          pointerEvents: 'none',
-          zIndex: 0,
-        }}
-      />
 
       <header
         style={{

@@ -48,7 +48,7 @@ export const ReplyPage: FC = () => {
   const missing = task?.questions.filter((q) => q.required && !answers[q.key]?.trim()) ?? [];
 
   return (
-    <div style={{ minHeight: '100vh', background: '#ffffff', fontFamily: "Montserrat, system-ui, sans-serif", padding: '20px 16px 48px', boxSizing: 'border-box' }}>
+    <div style={{ minHeight: '100vh', background: 'transparent', position: 'relative', fontFamily: "Montserrat, system-ui, sans-serif", padding: '20px 16px 48px', boxSizing: 'border-box' }}>
       <div style={{ maxWidth: 520, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 18 }}>
         <JaviBrandMark />
         {!task && !error && <p style={{ color: C.muted, fontSize: 14 }}>Loading…</p>}

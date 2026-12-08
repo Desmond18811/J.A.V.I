@@ -1,4 +1,11 @@
 import type { FC } from 'react';
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
+import {
+  Add01Icon, Analytics01Icon, ArrowDown01Icon, ArrowRight01Icon, ArrowRight02Icon, ArrowUpRight01Icon, Briefcase01Icon,
+  Building03Icon, Calendar03Icon, Cancel01Icon, CreditCardIcon, FileValidationIcon, Folder01Icon, Home01Icon, InboxIcon,
+  Link01Icon, Location01Icon, Logout01Icon, Mail01Icon, Menu01Icon, Notification01Icon, Search01Icon, Settings01Icon,
+  SlidersHorizontalIcon, StarIcon, Tick02Icon, UserIcon, Video01Icon,
+} from '@hugeicons/core-free-icons';
 
 export const PATHS: Record<string, string[]> = {
   home: ['M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z'],
@@ -48,13 +55,50 @@ export const MeetIcon: FC<{ size?: number }> = ({ size = 22 }) => (
   </svg>
 );
 
-export const Icon: FC<{ name: keyof typeof PATHS | string; size?: number; sw?: number }> = ({ name, size = 20, sw = 1.75 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {(PATHS[name] || []).map((d, i) => (
-      <path key={i} d={d} />
-    ))}
-  </svg>
-);
+/** Every icon name the dashboard uses, drawn with Hugeicons (stroke, rounded). */
+const HUGE: Record<string, IconSvgElement> = {
+  home: Home01Icon,
+  analytics: Analytics01Icon,
+  calendar: Calendar03Icon,
+  folder: Folder01Icon,
+  briefcase: Briefcase01Icon,
+  star: StarIcon,
+  user: UserIcon,
+  bell: Notification01Icon,
+  mail: Mail01Icon,
+  search: Search01Icon,
+  close: Cancel01Icon,
+  sliders: SlidersHorizontalIcon,
+  arrow: ArrowUpRight01Icon,
+  arrowRight: ArrowRight02Icon,
+  chevron: ArrowRight01Icon,
+  chevronDown: ArrowDown01Icon,
+  camera: Video01Icon,
+  tray: InboxIcon,
+  card: CreditCardIcon,
+  doc: FileValidationIcon,
+  pin: Location01Icon,
+  check: Tick02Icon,
+  business: Building03Icon,
+  plus: Add01Icon,
+  settings: Settings01Icon,
+  link: Link01Icon,
+  logout: Logout01Icon,
+  menu: Menu01Icon,
+};
+
+export const Icon: FC<{ name: keyof typeof PATHS | string; size?: number; sw?: number }> = ({ name, size = 20, sw = 1.6 }) => {
+  const icon = HUGE[name];
+  if (icon) return <HugeiconsIcon icon={icon} size={size} strokeWidth={sw} color="currentColor" aria-hidden="true" />;
+  // Fallback: the original line drawing for any name not mapped above.
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {(PATHS[name] || []).map((d, i) => (
+        <path key={i} d={d} />
+      ))}
+    </svg>
+  );
+};
 
 export const LogoMark: FC<{ size?: number; color?: string }> = ({ size = 38, color = '#0b0b0c' }) => (
   <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">

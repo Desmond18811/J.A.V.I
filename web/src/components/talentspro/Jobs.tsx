@@ -35,7 +35,7 @@ export const Jobs: FC<{ saved?: boolean }> = ({ saved: savedTab = false }) => {
   };
 
   const tab = (to: string, label: string, active: boolean) => (
-    <Link to={to} style={{ height: 44, padding: '0 20px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', fontSize: 13, fontWeight: 500, background: active ? '#17191F' : 'rgba(255,255,255,.7)', color: active ? '#fff' : '#17191F', border: `1px solid ${active ? '#17191F' : '#E3E9F2'}` }}>
+    <Link to={to} style={{ height: 44, padding: '0 20px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', fontSize: 13, fontWeight: 500, background: active ? '#17191F' : 'rgba(255,255,255,.92)', color: active ? '#fff' : '#17191F', border: `1px solid ${active ? '#17191F' : '#E3E9F2'}` }}>
       {label}
     </Link>
   );
@@ -44,8 +44,8 @@ export const Jobs: FC<{ saved?: boolean }> = ({ saved: savedTab = false }) => {
     <main style={{ paddingLeft: 8 }}>
       <div style={{ marginTop: 44, display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-end', justifyContent: 'space-between' }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 30, fontWeight: 500, letterSpacing: '-.025em' }}>{savedTab ? 'Saved jobs' : 'Find jobs'}</h1>
-          <p style={{ margin: '8px 0 0', fontSize: 14, color: '#606979' }}>{savedTab ? 'Jobs you kept to come back to.' : 'Scan roles, save the ones to look at later, or add a link of your own.'}</p>
+          <h1 className="tp-on-bg" style={{ margin: 0, fontSize: 30, fontWeight: 500, letterSpacing: '-.025em' }}>{savedTab ? 'Saved jobs' : 'Find jobs'}</h1>
+          <p className="tp-on-bg-muted" style={{ margin: '8px 0 0', fontSize: 14, color: '#606979' }}>{savedTab ? 'Jobs you kept to come back to.' : 'Scan roles, save the ones to look at later, or add a link of your own.'}</p>
         </div>
         <button type="button" className="tp-btn-primary" onClick={() => setAdding(true)} style={{ ...primaryBtn, gap: 8, color: '#fff' }}><Icon name="plus" size={16} />Add job</button>
       </div>

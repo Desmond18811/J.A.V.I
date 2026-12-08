@@ -1,5 +1,18 @@
-.tp-root{font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;color:#17191F;-webkit-font-smoothing:antialiased;min-height:100vh;display:flex;align-items:flex-start;
-background:radial-gradient(900px 520px at 72% -8%,#E1EAFF 0%,rgba(225,234,255,0) 62%),radial-gradient(760px 480px at 40% 60%,rgba(218,245,235,.65) 0%,transparent 62%),radial-gradient(680px 440px at 96% 98%,rgba(255,243,212,.75) 0%,transparent 60%),#F5F8FC}
+.tp-root{font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;color:#17191F;-webkit-font-smoothing:antialiased;min-height:100vh;display:flex;align-items:flex-start;position:relative;isolation:isolate;
+--tp-on-bg:#17191F;--tp-on-bg-muted:#606979;
+background:#fff}
+/* Background: the landing page's dot grid on white, fading out towards the middle. Fixed behind everything. */
+.tp-root::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+background-image:radial-gradient(rgba(90,90,140,.28) 1px,transparent 1.2px);background-size:18px 18px;
+-webkit-mask-image:radial-gradient(ellipse 75% 70% at 50% 45%,transparent 35%,#000 85%);
+mask-image:radial-gradient(ellipse 75% 70% at 50% 45%,transparent 35%,#000 85%)}
+.tp-grain{display:none}
+/* Text that sits straight on the background (page titles, greetings, captions) is light. */
+.tp-root .tp-on-bg{color:var(--tp-on-bg) !important}
+.tp-root .tp-on-bg-muted{color:var(--tp-on-bg-muted) !important}
+.tp-on-bg{color:var(--tp-on-bg)}
+.tp-on-bg .tp-muted-bg,.tp-on-bg p,.tp-on-bg small{color:var(--tp-on-bg-muted) !important}
+.tp-root .tp-on-bg a{color:#2457E8}
 .tp-root *{box-sizing:border-box}
 .tp-root a{color:#2457E8;text-decoration:none}.tp-root a:hover{color:#1746C7}
 .tp-root button{font:inherit;color:inherit;cursor:pointer}
@@ -103,6 +116,14 @@ background:radial-gradient(900px 520px at 72% -8%,#E1EAFF 0%,rgba(225,234,255,0)
 .tp-notifs-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:24px 12px;text-align:center;font-size:12px;color:#606979}
 .tp-notifs-empty strong{font-size:14px;font-weight:500;color:#17191F}
 .tp-notifs-empty-icon{width:40px;height:40px;border-radius:50%;background:#F1F4F8;color:#606979;display:inline-flex;align-items:center;justify-content:center}
+/* J.A.V.I characters behind the dashboard (see Mascots.tsx). */
+.tp-mascots{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.tp-mascots svg{filter:drop-shadow(0 18px 28px rgba(23,25,31,.14))}
+@keyframes tpBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-10px) rotate(-3deg)}}
+.tp-mascot-float{animation:tpBob 7s ease-in-out infinite}
+.tp-mascot-slow{animation-duration:9.5s;animation-delay:-2s}
+@media (max-width:760px){.tp-mascot-big{display:none}.tp-mascots svg{transform:scale(.7)}.tp-mascots svg:nth-of-type(n+6){display:none}}
+@media (prefers-reduced-motion:reduce){.tp-mascot-float{animation:none}}
 @media (prefers-reduced-motion:reduce){.tp-root *,.tp-root *::before,.tp-root *::after{animation:none !important;transition:none !important}}
 .tp-show-sm{display:none !important}
 .tp-pr-illus{padding-right:230px}

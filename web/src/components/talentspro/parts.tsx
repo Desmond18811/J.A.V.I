@@ -3,13 +3,15 @@ import { Link } from 'react-router-dom';
 import { Icon, avatarTone, initialsOf } from './icons';
 
 export const cardStyle: CSSProperties = {
-  background: 'rgba(255,255,255,.58)',
-  border: '1px solid rgba(255,255,255,.95)',
+  background: 'rgba(255,255,255,.9)',
+  border: '1px solid #E3E9F2',
+  backdropFilter: 'blur(16px) saturate(1.1)',
+  WebkitBackdropFilter: 'blur(16px) saturate(1.1)',
   borderRadius: 24,
   padding: 16,
   display: 'flex',
   flexDirection: 'column',
-  boxShadow: '0 1px 2px rgba(23,25,31,.03),0 16px 40px -24px rgba(36,87,232,.2)',
+  boxShadow: '0 1px 2px rgba(23,25,31,.04),0 18px 40px -28px rgba(23,25,31,.22)',
 };
 
 export const CardHead: FC<{ title: ReactNode; to?: string; cta?: string; extra?: ReactNode }> = ({ title, to, cta = 'All', extra }) => (
@@ -53,7 +55,7 @@ export const EmptyState: FC<{ icon: string; title: string; body: string; cta?: {
     <div style={{ fontSize: 14, fontWeight: 500 }}>{title}</div>
     <div style={{ fontSize: 12, color: '#606979', maxWidth: 240, lineHeight: 1.4 }}>{body}</div>
     {cta && (
-      <Link to={cta.to} className="tp-btn-ghost" style={{ height: 36, padding: '0 16px', borderRadius: 999, border: '1px solid #DCE3EE', background: 'rgba(255,255,255,.6)', fontSize: 12, fontWeight: 500, color: '#17191F', display: 'inline-flex', alignItems: 'center' }}>
+      <Link to={cta.to} className="tp-btn-ghost" style={{ height: 36, padding: '0 16px', borderRadius: 999, border: '1px solid #DCE3EE', background: 'rgba(255,255,255,.92)', fontSize: 12, fontWeight: 500, color: '#17191F', display: 'inline-flex', alignItems: 'center' }}>
         {cta.label}
       </Link>
     )}
@@ -65,6 +67,6 @@ export const Badge: FC<{ bg: string; fg: string; children: ReactNode }> = ({ bg,
 );
 
 export const primaryBtn: CSSProperties = { height: 48, padding: '0 26px', borderRadius: 999, border: 0, background: '#2457E8', color: '#fff', fontSize: 14, fontWeight: 500, boxShadow: '0 10px 22px -12px rgba(36,87,232,.7)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' };
-export const ghostBtn: CSSProperties = { height: 48, padding: '0 26px', borderRadius: 999, border: '1px solid #DCE3EE', background: 'rgba(255,255,255,.6)', color: '#17191F', fontSize: 14, fontWeight: 500, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' };
+export const ghostBtn: CSSProperties = { height: 48, padding: '0 26px', borderRadius: 999, border: '1px solid #DCE3EE', background: 'rgba(255,255,255,.92)', color: '#17191F', fontSize: 14, fontWeight: 500, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' };
 
 export { initialsOf };

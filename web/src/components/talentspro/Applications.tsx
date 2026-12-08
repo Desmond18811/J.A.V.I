@@ -214,11 +214,11 @@ export const Applications: FC = () => {
     <main style={{ paddingLeft: 8 }}>
       <div style={{ marginTop: 44, display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-end', justifyContent: 'space-between' }}>
         <div>
-          <div style={{ fontSize: 13, color: '#606979', marginBottom: 8 }}>
-            <Link to="/dash" style={{ color: '#606979' }}>Dashboard</Link> / Applications
+          <div className="tp-on-bg-muted" style={{ fontSize: 13, color: '#606979', marginBottom: 8 }}>
+            <Link to="/dash" className="tp-on-bg-muted" style={{ color: '#606979' }}>Dashboard</Link> / Applications
           </div>
-          <h1 style={{ margin: 0, fontSize: 30, fontWeight: 500, letterSpacing: '-.025em' }}>Applications</h1>
-          <p style={{ margin: '8px 0 0', fontSize: 14, color: '#606979' }}>
+          <h1 className="tp-on-bg" style={{ margin: 0, fontSize: 30, fontWeight: 500, letterSpacing: '-.025em' }}>Applications</h1>
+          <p className="tp-on-bg-muted" style={{ margin: '8px 0 0', fontSize: 14, color: '#606979' }}>
             {res.loading ? 'Loading…' : `${counts.all} sent · ${counts.interview} in interviews · ${counts.review} awaiting review`}
           </p>
         </div>
@@ -234,7 +234,7 @@ export const Applications: FC = () => {
 
       <div style={{ marginTop: 24, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {(['sent', 'review', 'applying'] as const).map((v) => (
-          <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} style={{ height: 44, padding: '0 8px 0 18px', borderRadius: 999, fontSize: 13, fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: 10, background: view === v ? '#2457E8' : 'rgba(255,255,255,.7)', color: view === v ? '#fff' : '#17191F', border: `1px solid ${view === v ? '#2457E8' : '#E3E9F2'}` }}>
+          <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} style={{ height: 44, padding: '0 8px 0 18px', borderRadius: 999, fontSize: 13, fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: 10, background: view === v ? '#2457E8' : 'rgba(255,255,255,.92)', color: view === v ? '#fff' : '#17191F', border: `1px solid ${view === v ? '#2457E8' : '#E3E9F2'}` }}>
             {v === 'sent' ? 'Sent' : v === 'review' ? 'Waiting for approval' : 'Applying'}
             <span style={{ minWidth: 28, height: 28, padding: '0 8px', borderRadius: 999, fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: view === v ? 'rgba(255,255,255,.2)' : '#F1F4F8', color: view === v ? '#fff' : '#4C5566' }}>{res.loading ? '–' : v === 'sent' ? sent.length : v === 'review' ? review.length : applying.length}</span>
           </button>
@@ -282,7 +282,7 @@ export const Applications: FC = () => {
           const active = stage === k;
           const n = k ? counts[k] : counts.all;
           return (
-            <button key={label} type="button" className="tp-pill" onClick={() => setStage(k)} style={{ height: 44, padding: '0 8px 0 18px', borderRadius: 999, fontSize: 13, fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: 10, background: active ? '#17191F' : 'rgba(255,255,255,.7)', color: active ? '#fff' : '#17191F', border: `1px solid ${active ? '#17191F' : '#E3E9F2'}` }}>
+            <button key={label} type="button" className="tp-pill" onClick={() => setStage(k)} style={{ height: 44, padding: '0 8px 0 18px', borderRadius: 999, fontSize: 13, fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: 10, background: active ? '#17191F' : 'rgba(255,255,255,.92)', color: active ? '#fff' : '#17191F', border: `1px solid ${active ? '#17191F' : '#E3E9F2'}` }}>
               {label}
               <span style={{ minWidth: 28, height: 28, padding: '0 8px', borderRadius: 999, fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: active ? 'rgba(255,255,255,.16)' : '#F1F4F8', color: active ? '#fff' : '#4C5566' }}>{res.loading ? '–' : n}</span>
             </button>

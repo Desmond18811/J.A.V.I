@@ -1,9 +1,10 @@
 import type { FC } from 'react';
 
-export const DotGrid: FC = () => (
+export const DotGrid: FC<{ fixed?: boolean }> = ({ fixed }) => (
   <div
+    aria-hidden="true"
     style={{
-      position: 'absolute',
+      position: fixed ? 'fixed' : 'absolute',
       inset: 0,
       backgroundImage:
         'radial-gradient(rgba(90,90,140,.28) 1px,transparent 1.2px)',

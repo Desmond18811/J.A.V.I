@@ -105,8 +105,8 @@ export const TestLab: FC = () => {
   const ready = on && !st.loading;
   return (
     <main style={{ paddingLeft: 8 }}>
-      <h1 style={{ margin: '44px 0 8px', fontSize: 30, fontWeight: 500, letterSpacing: '-.025em' }}>Test lab</h1>
-      <p style={{ margin: '0 0 18px', fontSize: 14, color: '#606979' }}>Run the real job, form and Telegram pipelines from here. Development only.</p>
+      <h1 className="tp-on-bg" style={{ margin: '44px 0 8px', fontSize: 30, fontWeight: 500, letterSpacing: '-.025em' }}>Test lab</h1>
+      <p className="tp-on-bg-muted" style={{ margin: '0 0 18px', fontSize: 14, color: '#606979' }}>Run the real job, form and Telegram pipelines from here. Development only.</p>
 
       <div className="tp-card" style={{ ...cardStyle, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, marginBottom: 16 }}>
         {st.loading ? 'Checking…' : st.error ? <span style={{ color: '#B4232F', fontSize: 13 }}>{st.error}</span> : (

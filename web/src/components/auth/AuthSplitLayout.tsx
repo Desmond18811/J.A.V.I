@@ -75,14 +75,14 @@ export const AuthSplitLayout: FC<AuthSplitLayoutProps> = ({ children }) => {
         minHeight: '100vh',
         display: 'flex',
         flexDirection: isMobile ? 'column' : 'row',
-        background: '#ffffff',
+        background: 'transparent',
         overflowX: 'hidden',
         boxSizing: 'border-box',
         fontFamily: "Montserrat, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
       }}
     >
       {/* ---------------------------------------------------------------------- */}
-      {/* LEFT COLUMN: BRANDING, FORM, AND AMBIENT TEAL/BLUE GRADIENT           */}
+      {/* LEFT COLUMN: BRANDING AND FORM (the app's dot grid shows behind it)   */}
       {/* ---------------------------------------------------------------------- */}
       <div
         style={{
@@ -96,25 +96,12 @@ export const AuthSplitLayout: FC<AuthSplitLayoutProps> = ({ children }) => {
           justifyContent: 'space-between',
           padding: isMobile ? '28px 20px 36px' : '40px 64px 36px',
           boxSizing: 'border-box',
-          background: '#ffffff',
+          background: 'transparent',
           position: 'relative',
           zIndex: 2,
         }}
       >
-        {/* Subtle Bottom-Left Blue / Teal Ambient Gradient */}
-        <div
-          style={{
-            position: 'absolute',
-            left: 0,
-            bottom: 0,
-            width: '100%',
-            height: '52%',
-            background:
-              'radial-gradient(ellipse 65% 85% at 0% 100%, rgba(60,115,255,0.24), rgba(60,115,255,0) 70%), radial-gradient(ellipse 60% 75% at 28% 100%, rgba(20,190,180,0.20), rgba(20,190,180,0) 70%)',
-            pointerEvents: 'none',
-            zIndex: 1,
-          }}
-        />
+
 
         {/* Brand Header (Prominent JaviBrandMark matching landing page presence) */}
         <header style={{ position: 'relative', zIndex: 3, display: 'flex', alignItems: 'center', justifyContent: 'flex-start' }}>

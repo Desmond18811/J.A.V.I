@@ -13,9 +13,9 @@ const SOON: Record<string, { icon: string; title: string }> = {
 export const ComingSoon: FC<{ page: keyof typeof SOON }> = ({ page }) => {
   const s = SOON[page];
   return (
-    <main style={{ marginTop: 44, paddingLeft: 8 }}>
-      <h1 style={{ margin: '0 0 24px', fontSize: 30, fontWeight: 500, letterSpacing: '-.025em' }}>{s.title}</h1>
-      <div className="tp-card" style={{ ...cardStyle, maxWidth: 560 }}>
+    <main style={{ margin: '44px auto 0', width: '100%', maxWidth: 720 }}>
+      <h1 className="tp-on-bg" style={{ margin: '0 0 24px', fontSize: 30, fontWeight: 500, letterSpacing: '-.025em' }}>{s.title}</h1>
+      <div className="tp-card" style={{ ...cardStyle, maxWidth: 'none' }}>
         <EmptyState icon={s.icon} title="Nothing here yet" body={page === 'business' ? 'Business mode will find companies and send them outreach so they come to need you. It is being set up next.' : `${s.title} is not available in your workspace yet.`} cta={{ to: '/dash', label: 'Back to dashboard' }} />
       </div>
     </main>
@@ -74,7 +74,7 @@ export const TelegramCard: FC = () => {
     }
   };
   return (
-    <div className="tp-card" style={{ ...cardStyle, maxWidth: 640, gap: 10, marginTop: 16 }}>
+    <div className="tp-card" style={{ ...cardStyle, maxWidth: 'none', gap: 10, marginTop: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
         <h2 style={{ margin: 0, fontSize: 16, fontWeight: 500 }}>Telegram</h2>
         <span style={{ fontSize: 12, fontWeight: 500, padding: '4px 10px', borderRadius: 999, background: st?.linked ? '#E6F9F0' : '#FFF5DF', color: st?.linked ? '#0B7A4B' : '#8A5A00' }}>
@@ -124,9 +124,9 @@ export const ProfilePage: FC = () => {
     ['Primary skills', (profile.primarySkills || []).join(', ')],
   ];
   return (
-    <main style={{ marginTop: 44, paddingLeft: 8 }}>
-      <h1 style={{ margin: '0 0 24px', fontSize: 30, fontWeight: 500, letterSpacing: '-.025em' }}>Profile</h1>
-      <div className="tp-card" style={{ ...cardStyle, maxWidth: 640, gap: 14 }}>
+    <main style={{ margin: '44px auto 0', width: '100%', maxWidth: 720 }}>
+      <h1 className="tp-on-bg" style={{ margin: '0 0 24px', fontSize: 30, fontWeight: 500, letterSpacing: '-.025em' }}>Profile</h1>
+      <div className="tp-card" style={{ ...cardStyle, maxWidth: 'none', gap: 14 }}>
         {rows.map(([k, v]) => (
           <div key={k} style={{ display: 'flex', gap: 16, fontSize: 14, padding: '10px 0', borderBottom: '1px solid #EEF2F7' }}>
             <span style={{ flex: '0 0 130px', color: '#606979' }}>{k}</span>
@@ -149,7 +149,7 @@ export const NotFound: FC<{ home?: string }> = ({ home = '/' }) => (
     <div style={{ textAlign: 'center', maxWidth: 380 }}>
       <div style={{ fontSize: 64, fontWeight: 500, letterSpacing: '-.04em', color: '#2457E8', lineHeight: 1 }}>404</div>
       <h1 style={{ margin: '12px 0 6px', fontSize: 24, fontWeight: 500 }}>This page doesn't exist</h1>
-      <p style={{ margin: '0 0 20px', fontSize: 14, color: '#606979', lineHeight: 1.5 }}>The link may be wrong or the page may have moved.</p>
+      <p className="tp-on-bg-muted" style={{ margin: '0 0 20px', fontSize: 14, color: '#606979', lineHeight: 1.5 }}>The link may be wrong or the page may have moved.</p>
       <Link to={home} style={{ ...primaryBtn, color: '#fff', textDecoration: 'none' }}>{home === '/' ? 'Go home' : 'Back to dashboard'}</Link>
     </div>
   </main>

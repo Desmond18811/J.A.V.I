@@ -107,10 +107,10 @@ export const Home: FC = () => {
     <main className="tp-home" style={{ display: 'flex', flexDirection: 'column', minHeight: 'calc(100vh - 110px)' }}>
       <section style={{ display: 'flex', flexWrap: 'wrap', gap: '36px 40px', alignItems: 'flex-start', marginTop: 'clamp(40px, 11vh, 120px)' }}>
         <div style={{ flex: '1 1 420px', padding: '14px 0 0 8px' }}>
-          <h1 className="tp-greet" style={{ margin: 0, fontSize: 38, lineHeight: 1.16, letterSpacing: '-.028em', fontWeight: 400, maxWidth: 580 }}>
+          <h1 className="tp-greet tp-on-bg" style={{ margin: 0, fontSize: 38, lineHeight: 1.16, letterSpacing: '-.028em', fontWeight: 400, maxWidth: 580 }}>
             Welcome <b style={{ fontWeight: 600 }}>{firstName}</b>, here's <span style={{ fontWeight: 500 }}>how things stand today!</span>
           </h1>
-          <p style={{ margin: '14px 0 0', fontSize: 13, color: '#606979' }}>Today is {today}</p>
+          <p className="tp-on-bg-muted" style={{ margin: '14px 0 0', fontSize: 13, color: '#606979' }}>Today is {today}</p>
           <div style={{ display: 'flex', gap: 10, marginTop: 34, flexWrap: 'wrap' }}>
             <button type="button" className="tp-btn-primary" onClick={() => setAdding(true)} style={{ ...primaryBtn, color: '#fff', gap: 8 }}><Icon name="plus" size={16} />Add a job</button>
             <button type="button" className="tp-btn-ghost" onClick={openCalendar} style={ghostBtn}>Calendar</button>
@@ -124,8 +124,8 @@ export const Home: FC = () => {
               {initialsOf(me?.name || me?.email || firstName)}
             </span>
             <div>
-              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 500, letterSpacing: '-.015em' }}>{pct === 100 ? 'Your profile is complete' : 'Complete your profile!'}</h2>
-              <p style={{ margin: '4px 0 0', fontSize: 13, lineHeight: 1.5, color: '#606979' }}>Update your profile and get access to more opportunities.</p>
+              <h2 className="tp-on-bg" style={{ margin: 0, fontSize: 18, fontWeight: 500, letterSpacing: '-.015em' }}>{pct === 100 ? 'Your profile is complete' : 'Complete your profile!'}</h2>
+              <p className="tp-on-bg-muted" style={{ margin: '4px 0 0', fontSize: 13, lineHeight: 1.5, color: '#606979' }}>Update your profile and get access to more opportunities.</p>
             </div>
           </div>
 

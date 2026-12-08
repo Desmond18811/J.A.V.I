@@ -2,7 +2,7 @@ import { Component, type FC, type ReactNode, type ErrorInfo } from 'react';
 import { useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Navbar } from '@/components/layout/Navbar';
-import { DotGrid, CornerGlow, StageFrame } from '@/components/layout/Background';
+import { DotGrid, StageFrame } from '@/components/layout/Background';
 import { useStageScale, useIsMobile } from '@/hooks/useStageScale';
 import { ProfileProvider } from '@/context/ProfileContext';
 
@@ -80,7 +80,6 @@ const AppContent: FC = () => {
     <>
       {!isStandalone && <StageFrame />}
       {!isStandalone && <DotGrid />}
-      {!isStandalone && pathname !== '/' && <CornerGlow />}
 
       {isStandalone ? (
         <div
@@ -95,6 +94,8 @@ const AppContent: FC = () => {
             zIndex: 10,
           }}
         >
+          {/* The landing page's dots behind sign-in, setup and reply pages (the dashboard draws its own). */}
+          {!isDashboard && <DotGrid fixed />}
           <Routes>
             <Route path="/signin" element={<SignInPage />} />
             <Route path="/signup" element={<Navigate to="/signin" replace />} />

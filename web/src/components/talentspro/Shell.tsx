@@ -5,6 +5,7 @@ import { useSocket } from '@/hooks/useSocket';
 import { Icon, LogoMark, avatarTone, initialsOf } from './icons';
 import { EVENT, KIND, ago, asList, useAsync } from './data';
 import { Calendar } from './Calendar';
+import { Mascots } from './Mascots';
 import './tp.css';
 
 export interface TpContext {
@@ -148,9 +149,11 @@ export const Shell: FC = () => {
 
   return (
     <div className="tp-root">
+      <div className="tp-grain" aria-hidden="true" />
+      <Mascots />
       <nav className="tp-rail" aria-label="Main" style={{ flex: '0 0 112px', width: 112, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '26px 0 28px' }}>
         <Link to="/dash" className="tp-rail-logo" aria-label="J.A.V.I" style={{ width: 48, height: 48, marginBottom: 196, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <LogoMark />
+          <LogoMark color="#17191F" />
         </Link>
         {RAIL.map((r) =>
           r.to === '#calendar' ? (
@@ -301,8 +304,8 @@ export const Shell: FC = () => {
       <div className="tp-content" style={{ flex: '1 1 auto', minWidth: 0, padding: '26px 40px 56px 12px' }}>
         <header style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', position: 'relative', zIndex: 10 }}>
           <div className="tp-show-sm" style={{ alignItems: 'center', gap: 10, marginRight: 'auto' }}>
-            <LogoMark size={36} />
-            <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: '-.01em' }}>J.A.V.I</span>
+            <LogoMark size={36} color="#17191F" />
+            <span className="tp-on-bg" style={{ fontSize: 16, fontWeight: 600, letterSpacing: '-.01em' }}>J.A.V.I</span>
           </div>
 
           {searchOpen ? (
@@ -324,7 +327,7 @@ export const Shell: FC = () => {
               </button>
             </form>
           ) : (
-            <button type="button" aria-label="Search" className="tp-icon-btn" onClick={() => setSearchOpen(true)} style={{ ...circle(48), border: '1px solid #E3E9F2', background: 'rgba(255,255,255,.7)', color: '#17191F' }}>
+            <button type="button" aria-label="Search" className="tp-icon-btn" onClick={() => setSearchOpen(true)} style={{ ...circle(48), border: '1px solid #E3E9F2', background: 'rgba(255,255,255,.92)', color: '#17191F' }}>
               <Icon name="search" size={20} />
             </button>
           )}
@@ -378,11 +381,11 @@ export const Shell: FC = () => {
             </button>
           </div>
 
-          <button type="button" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'} aria-haspopup="dialog" aria-expanded={panel === 'notifs'} className="tp-icon-btn tp-show-sm" onClick={() => setPanel(panel === 'notifs' ? '' : 'notifs')} style={{ ...circle(48), position: 'relative', border: '1px solid #E3E9F2', background: 'rgba(255,255,255,.7)', color: '#17191F' }}>
+          <button type="button" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'} aria-haspopup="dialog" aria-expanded={panel === 'notifs'} className="tp-icon-btn tp-show-sm" onClick={() => setPanel(panel === 'notifs' ? '' : 'notifs')} style={{ ...circle(48), position: 'relative', border: '1px solid #E3E9F2', background: 'rgba(255,255,255,.92)', color: '#17191F' }}>
             <span key={ring} className={ring ? 'tp-ring' : undefined} style={{ display: 'flex' }}><Icon name="bell" size={20} /></span>
             <Count n={unread} />
           </button>
-          <Link to="/dash/profile" aria-label="Settings" className="tp-icon-btn tp-hide-sm" style={{ ...circle(48), border: '1px solid #E3E9F2', background: 'rgba(255,255,255,.7)', color: '#17191F' }}>
+          <Link to="/dash/profile" aria-label="Settings" className="tp-icon-btn tp-hide-sm" style={{ ...circle(48), border: '1px solid #E3E9F2', background: 'rgba(255,255,255,.92)', color: '#17191F' }}>
             <Icon name="settings" size={20} />
           </Link>
         </header>

@@ -31,8 +31,8 @@ export const Analytics: FC = () => {
 
   return (
     <main style={{ paddingLeft: 8 }}>
-      <h1 style={{ margin: '44px 0 8px', fontSize: 30, fontWeight: 500, letterSpacing: '-.025em' }}>Analytics</h1>
-      <p style={{ margin: '0 0 24px', fontSize: 14, color: '#606979' }}>Everything J.A.V.I has done for you so far.</p>
+      <h1 className="tp-on-bg" style={{ margin: '44px 0 8px', fontSize: 30, fontWeight: 500, letterSpacing: '-.025em' }}>Analytics</h1>
+      <p className="tp-on-bg-muted" style={{ margin: '0 0 24px', fontSize: 14, color: '#606979' }}>Everything J.A.V.I has done for you so far.</p>
 
       {o.loading ? (
         <Skeleton h={260} r={26} />
