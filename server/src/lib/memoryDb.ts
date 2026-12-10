@@ -246,8 +246,9 @@ export function activateMemoryDb(): void {
         jobId: sampleJobs[0]._id,
         company: 'Stripe',
         role: 'Senior Automation Engineer',
-        status: 'interviewed',
-        channel: 'career_page',
+        status: 'interview',
+        channel: 'form',
+        score: 94,
         draftResume: 'Tailored resume emphasizing Playwright & automated delivery.',
         draftCoverLetter: 'I have delivered distributed automation pipelines with 99.9% uptime...',
         timeline: [
@@ -267,6 +268,7 @@ export function activateMemoryDb(): void {
         role: 'Staff Full-Stack Developer',
         status: 'drafted',
         channel: 'email',
+        score: 91,
         draftResume: 'Tailored resume emphasizing React, Node.js, and high-volume fintech checkout.',
         draftCoverLetter: 'Dear Paystack team, having scaled API architectures...',
         timeline: [{ stage: 'queued', date: new Date(Date.now() - 2 * 86400000) }],
@@ -830,6 +832,12 @@ function persistMemoryStore(stores: Record<string, any[]>): void {
           if (r._id && typeof r.id === 'undefined') Object.defineProperty(r, 'id', { get() { return String(this._id); }, enumerable: false, configurable: true });
         }
         rows.splice(0, rows.length, ...saved[name]);
+      }
+      // Older demo stores used states/channels the current schema never emits. Normalise them on load so
+      // the dashboard counts match what the API returns.
+      for (const a of stores.applications ?? []) {
+        if (a.status === 'interviewed') a.status = 'interview';
+        if (a.channel === 'career_page') a.channel = 'form';
       }
       logger.info('[MemoryDb] Restored persisted dev data from .data/memory.json');
     }

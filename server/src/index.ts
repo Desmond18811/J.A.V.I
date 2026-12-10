@@ -3,7 +3,6 @@ import { env } from './config/env';
 import { createApp } from './app';
 import { connectDb, disconnectDb } from './lib/db';
 import { logger } from './lib/logger';
-import { isInMemoryActive } from './lib/memoryDb';
 import { startWorkers } from './workers/start';
 import { initSocketServer } from './lib/socket';
 import { startTelegramPolling, stopTelegramPolling } from './services/telegram.service';
@@ -19,13 +18,13 @@ export async function startServer() {
   server.listen(env.PORT, () => {
     logger.info(`JAVI API server listening on :http://localhost:${env.PORT} 🟢`);
   });
-  // The local dev store can't be shared between processes, so the API runs the queue workers itself
-  // (matching, drafting, applying). With Atlas, run `npm run dev:worker` separately as usual.
-  if (isInMemoryActive() && env.NODE_ENV !== 'production') {
+  // In development the API runs the queue workers itself (matching, drafting, applying), so `npm run dev`
+  // is enough even with MongoDB. Set WORKERS_IN_API=false when running `dev:worker` separately.
+  if (env.WORKERS_IN_API && env.NODE_ENV !== 'production') {
     startWorkers().then(
       (stop) => {
         stopWorkers = stop;
-        logger.info('Local dev store: workers are running inside the API process');
+        logger.info('Workers are running inside the API process (WORKERS_IN_API=true)');
       },
       (err) => logger.warn({ err: err?.message }, 'Workers did not start (is Redis running?)'),
     );

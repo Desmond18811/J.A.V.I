@@ -79,9 +79,13 @@ const schema = z.object({
   APPLY_BROWSER: z.enum(['live', 'headless']).default(process.env.NODE_ENV === 'production' ? 'headless' : 'live'),
   /** Path to a Chromium-based browser. Empty = auto-detect Brave, then Chrome. */
   LIVE_BROWSER_PATH: z.string().default(''),
+  /** Headless/PDF browser channel: '' = bundled Chromium first, then installed Chrome/Edge. */
+  BROWSER_CHANNEL: z.string().default(''),
   LIVE_BROWSER_PORT: z.coerce.number().default(9333),
   /** How long a live session keeps the page open waiting for a WhatsApp/dashboard reply. */
   LIVE_WAIT_MINUTES: z.coerce.number().min(1).max(240).default(30),
+  /** Development: let the API process run the BullMQ workers (one command instead of dev + dev:worker). */
+  WORKERS_IN_API: z.string().default('true').transform((v) => v.toLowerCase() !== 'false'),
   /** Tests/CI only: run the live browser headless with a throwaway profile. */
   LIVE_BROWSER_HEADLESS: z.string().default('false').transform((v) => v.toLowerCase() === 'true'),
   LIVE_BROWSER_PROFILE: z.string().default(''),
