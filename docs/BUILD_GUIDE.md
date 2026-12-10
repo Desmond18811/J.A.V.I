@@ -236,8 +236,8 @@ cd server
 cp .env.example .env            # fill in secrets
 npm install
 npm run setup:browser           # Chromium for PDFs and headless forms
-npm run dev                     # API on :4000 (falls back to an in-memory DB if MongoDB is unreachable)
-npm run dev:worker              # workers (needs Redis)
+npm run dev                     # API on :4000; workers run in-process in development (needs Redis)
+# npm run dev:worker            # only if WORKERS_IN_API=false, or when running the production build
 cd ../web && npm run dev
 ```
 

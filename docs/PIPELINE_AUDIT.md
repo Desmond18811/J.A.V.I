@@ -9,6 +9,8 @@
 
 **Method:** I read the code under `server/src` and `web/src`. The profile and form-filling paths were also run against a local server; see [How this was checked](#how-this-was-checked).
 
+> **This is a dated snapshot, not a live bug list.** The "Open findings" section preserves the original 18 Nov assessment. Later sections record what was fixed (H1/H2, live browser, WhatsApp replies, Business Mode, dry-run). For current setup and limitations, read the [README](../README.md) first.
+
 Ratings:
 - **High:** breaks a core promise, or leaks data.
 - **Med:** works sometimes, or gives wrong results quietly.
