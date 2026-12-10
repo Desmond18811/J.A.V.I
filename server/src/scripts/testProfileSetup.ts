@@ -22,7 +22,7 @@ async function main() {
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
 
   const email = `setup_${Date.now()}@example.com`;
-  const { accessToken } = await createTestSession(email, 'Setup Tester');
+  const { accessToken } = await createTestSession(email, 'Setup Tester', { completeProfile: false });
   const call = async (method: string, path: string, body?: unknown, raw?: FormData) => {
     const res = await fetch(base + path, {
       method,
